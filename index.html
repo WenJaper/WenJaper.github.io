@@ -61,7 +61,7 @@
        tab-bar 惯例停靠底部。自带返回箭头（lg-back 事件 → 回到顶部）。 -->
   <div class="glass-dock" id="glass-nav-host">
     <liquid-glass id="glass-nav" mode="single-bottom-tabs"
-      style="width: min(92vw, 600px); height: 120px; border-radius: 28px; overflow: hidden;"></liquid-glass>
+      style="width: min(92vw, 560px); height: 96px; border-radius: 24px; overflow: hidden;"></liquid-glass>
   </div>
 
   <!-- 组件库加载失败时的降级导航：正常时仅屏幕阅读器可见（sr-only），
@@ -90,7 +90,7 @@
                HIG 色彩预算：一屏只着一个主色按钮（blue），其余用中性 surface。 -->
           <div class="hero-actions" id="glass-actions-host">
             <liquid-glass id="glass-actions" mode="buttons"
-              style="width: min(100%, 420px); height: 240px; border-radius: 28px; overflow: hidden;"></liquid-glass>
+              style="width: min(100%, 360px); height: 140px; border-radius: 22px; overflow: hidden;"></liquid-glass>
           </div>
           <div class="socials">
             <a href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页">
@@ -114,7 +114,7 @@
                再 append 进已在 DOM 的容器 → set mode → 传壁纸 → 注入数据，错峰 150ms。 -->
           <div class="theme-block" id="glass-theme-host">
             <liquid-glass id="glass-theme" mode="single-toggle"
-              style="width: 170px; height: 150px; border-radius: 28px; overflow: hidden;"></liquid-glass>
+              style="width: 124px; height: 104px; border-radius: 22px; overflow: hidden;"></liquid-glass>
             <span class="theme-label">深色模式</span>
           </div>
         </div>
@@ -199,11 +199,6 @@
         <div class="friend-links">
           <span class="friend-label">友站</span>
           <a class="friend-chip" href="https://wencaleb.github.io/" target="_blank" rel="noopener noreferrer">WenCaleb 的个人网站 <span aria-hidden="true">↗</span></a>
-        </div>
-        <!-- Siri 声波玻璃组件：siri-wave 模式（官方注明 dark / wallpaper 属性对其无效） -->
-        <div class="wave-block" id="glass-wave-host">
-          <liquid-glass id="glass-wave" mode="siri-wave" variant="wave"
-            style="width: min(100%, 640px); height: 220px; border-radius: 28px; overflow: hidden;"></liquid-glass>
         </div>
       </div>
     </section>
