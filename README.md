@@ -1,18 +1,25 @@
 # WenJaper 的个人网站
 
-一个零依赖、零构建步骤的静态个人网站，直接托管在 GitHub Pages 上。
-视觉体系采用两层设计：**控制层**（导航 / 幽灵按钮 / 状态卡 / 回顶按钮）使用 B 平衡液态玻璃材质，**内容层**（统计 / 技能 / 作品 / 联系）保持实色卡片，保证可读性优先。
-导航为**悬浮圆角液态玻璃胶囊**：不通栏、不吸顶，以内容宽度居中悬浮于顶部 14px，四周露出背景环境。
+一个零构建步骤的静态个人网站，直接托管在 GitHub Pages 上。
+液态玻璃 UI 由 **GooseHyperGlassCDN 2.5**（纯 WebGL 组件库）渲染，架构遵循 Apple HIG 两层纪律（校准自 [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)）：
 
-## 液态玻璃实现说明
+- **功能层**（玻璃只在这里）：悬浮导航胶囊 `single-bottom-tabs`、首屏按钮组 `buttons`、深色模式开关 `single-toggle`、联系区 Siri 声波 `siri-wave`——共 4 个 `<liquid-glass>` 组件（WebGL 上下文上限 8-16 个）；
+- **内容层**：统计 / 技能 / 作品 / 联系全部为实色卡片，永不上玻璃。
 
-- **材质参数**集中在 `style.css` 顶部 `:root`：`--glass-tint: 0.24`、`--glass-blur: 16px`、`--glass-sat: 1.6`（Phase 2.5 实验室验收通过的 B 平衡方案），改这三个值即可整体调浓淡。
-- **降级链路**：
-  1. 不支持 `backdrop-filter` → 自动回退高不透明实色面板（`.no-glass`）；
-  2. Chromium 内核桌面端 → 导航胶囊叠加 SDF 边缘折射（`feImage + feDisplacementMap`，位移图由 `main.js` 用 canvas 按胶囊实际尺寸与圆角生成，中心平整、仅边缘带弯光，全站唯一折射件）；
-  3. Safari / Firefox → 保持 blur-only 液态玻璃（折射增强类声明被引擎丢弃时基础模糊不受影响）；
-  4. 移动端 / 触屏 → 折射关闭、blur 降为 12px。
-- **无持续动画反模式**：扫光、全屏色相旋转、白色描边高光均已移除；仅保留光斑呼吸与头像浮动两个低成本氛围动画，且尊重 `prefers-reduced-motion`。
+## 液态玻璃接入说明
+
+严格遵循[官方文档](https://glass.goose.cc.cd/doc/)要求：
+
+1. **引入**：`<head>` 内一行 `<script src="https://glass.goose.cc.cd/liquid-glass.js" defer></script>`（~345KB，gzip 后 95KB，零运行时依赖）；
+2. **写标签**：`<liquid-glass mode="..." style="width:...;height:...">`——必须显式设置宽高，Canvas 无宽高不渲染；
+3. **JS 注入数据**：`setTabs([NAV_TABS])` / `setButtons(HERO_BUTTONS)` 一律在元素渲染后的 `requestAnimationFrame` 内调用，不用 HTML 属性传 JSON；SVG 图标必带 `viewport: 24`（默认 960 会把图标缩成蚂蚁）；
+4. **事件**：`lg-statechange`（开关 / 标签）、`lg-buttontap`（按钮组）、`lg-back`（返回箭头 → 回到顶部）统一 document 委托监听；
+5. **主题切换**：拨动玻璃开关 → `body.dark` 翻转 CSS 变量 + 组件按官方 SPA 标准模式重建（先 `remove()` 释放 WebGL 上下文，再 append → 设 mode → 传壁纸 → 注入，错峰 150ms）；
+6. **壁纸折射**：WebGL 组件无法采样 DOM 背景，`main.js` 用 canvas 生成与页面背景同色系的壁纸快照（data: URL，官方认可方式）传给 `wallpaper` 属性。
+
+**降级**：CDN 不可达 / 组件未注册时，`main.js` 看门狗显形实色降级导航（正常时仅屏幕阅读器可见）。
+
+**响应式（HIG）**：桌面导航胶囊悬浮顶部；≤900px 停靠底部（bottom-tabs 本义 + HIG tab-bar 惯例）并避让安全区；触控目标 ≥44×44pt；尊重 `prefers-reduced-motion`。
 
 ## 本地预览
 
@@ -28,12 +35,12 @@ python -m http.server 8000
 
 | 文件 | 作用 |
 | --- | --- |
-| `index.html` | 页面结构与全部文案；含 SDF 滤镜载体 `#sdf-defs` |
-| `style.css` | 样式、B 玻璃材质 tokens、双层降级声明与响应式布局 |
-| `main.js` | 导航、滚动动画、玻璃能力检测、导航 SDF 折射（可选导航收缩开关默认关）、GitHub 数据加载 |
+| `index.html` | 页面结构与全部文案；4 个 `<liquid-glass>` 组件标签 |
+| `style.css` | 内容层样式、深色模式变量、组件宿主布局与响应式 |
+| `main.js` | 组件注入（setTabs/setButtons）、主题重建、滚动侦、事件接线、GitHub 数据加载 |
 | `README.md` | 本说明 |
 
-设计/实验过程文档（`LIQUID_GLASS_*.md`、`PHASE25_*.md`、`PHASE26_*.md`、`PHASE3_*.md`）与 `prototype/` 独立实验室仅在工作区与本地备份中留存，不参与网站运行，也不纳入版本库。
+设计/实验过程文档与 `prototype/` 独立实验室仅在工作区与本地备份中留存，不参与网站运行，也不纳入版本库。
 
 ## 改成你自己的内容
 
@@ -41,7 +48,7 @@ python -m http.server 8000
 2. **技能列表**：编辑 `index.html` 里的 `#skill-grid` 列表项。
 3. **作品卡片**：默认自动读取 GitHub 公开仓库（按最近更新排序，最多 6 个），无需手动维护；想改数量就调整 `main.js` 里的 `MAX_PROJECTS`。API 不可用时会显示内置的备用卡片。
 4. **头像和统计数字**：自动来自 GitHub 用户 `WenJaper`；离线时显示 `index.html` 中的静态兜底值。
-5. **主题颜色**：改 `style.css` 顶部 `:root` 里的 `--primary`、`--accent` 等变量即可。
+5. **主题颜色**：改 `style.css` 顶部 `:root` 里的 `--primary`、`--accent` 等变量即可；玻璃壁纸快照的配色在 `main.js` 的 `makeWallpaper` 中同步调整。
 6. **邮件联系**：联系区当前指向 GitHub 主页；想启用邮件，把该按钮换成 `mailto:你的邮箱` 链接（`index.html` 联系区内有注释示例）。
 
 ## 发布到 GitHub Pages
@@ -63,4 +70,3 @@ git push origin main
 - 补充真实的自我介绍、经历和项目说明
 - 加一个博客 / 笔记页面（Markdown 或 MDX）
 - 接入评论、访问统计或自定义域名
-- 增加深浅色主题切换

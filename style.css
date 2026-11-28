@@ -1,10 +1,10 @@
 /* ============================================================
-   WenJaper 个人网站 · 液态玻璃版样式
-   所有颜色 / 圆角 / 间距都集中在 :root，改主题很方便。
-   玻璃材质统一走 .glassy，降级链路：
-   支持 backdrop-filter → 液态玻璃；
-   Chromium 额外叠加 SVG 折射滤镜；
-   不支持或被 JS 标记 no-glass → 实色面板。
+   WenJaper 个人网站 · GooseHyperGlass 液态玻璃版样式
+   架构（Apple HIG 两层纪律，校准自 dickwu/apple-design-skill）：
+   - 功能层：导航 / 按钮组 / 主题开关 / Siri 声波 = WebGL <liquid-glass>
+     组件（GooseHyperGlassCDN 2.5），玻璃只出现在这里；
+   - 内容层：统计 / 技能 / 作品 / 联系 = 实色卡片，永不上玻璃；
+   - 深色模式：body.dark 切换 CSS 变量，组件按官方 SPA 模式重建。
    ============================================================ */
 
 :root {
@@ -20,24 +20,26 @@
   --radius: 18px;
   --shadow: 0 18px 45px rgba(15, 23, 42, 0.07);
   --container: 1120px;
-  /* B 平衡玻璃材质 tokens（Phase 2.5 实验室验收通过参数：tint 0.24 / blur 16 / sat 1.6） */
-  --glass-tint: 0.24;
-  --glass-blur: 16px;
-  --glass-sat: 1.6;
-  --glass-bg: rgba(255, 255, 255, var(--glass-tint));
-  --glass-line: rgba(15, 23, 42, 0.08);
-  --glass-edge-light: rgba(255, 255, 255, 0.35);
-  --glass-occlusion: rgba(15, 23, 42, 0.14);
-  /* 悬浮导航胶囊形态 tokens（实验室 Phase 2.5 验收参数：容器圆角 20px / 链接 pill 14px） */
-  --nav-r: 20px;
-  --nav-r-pill: 14px;
+}
+
+/* 深色模式：只翻转变量与背景层，内容层卡片自动跟随 */
+body.dark {
+  --bg: #0b0d12;
+  --surface: #181b24;
+  --ink: #e7eaf3;
+  --muted: #98a1b3;
+  --line: rgba(255, 255, 255, 0.12);
+  --primary: #818cf8;
+  --primary-dark: #a5b4fc;
+  --accent: #a78bfa;
+  --soft: rgba(99, 102, 241, 0.16);
 }
 
 *,
 *::before,
 *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+html { scroll-behavior: smooth; scroll-padding-top: 150px; }
 
 body {
   margin: 0;
@@ -47,6 +49,7 @@ body {
   font-size: 16px;
   line-height: 1.75;
   -webkit-font-smoothing: antialiased;
+  transition: background 0.35s ease, color 0.35s ease;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -59,19 +62,20 @@ button { font: inherit; }
 
 .skip-link {
   position: absolute; left: -9999px; top: 12px; z-index: 100;
-  background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px;
 }
 .skip-link:focus { left: 16px; }
 
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
 
-/* ---------- 折射滤镜挂载 ---------- */
-.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-
-/* ---------- 固定背景场景（玻璃折射的对象） ---------- */
+/* ---------- 固定背景场景（内容层氛围；玻璃组件折射 JS 生成的同源壁纸快照） ---------- */
 .bg-scene {
   position: fixed; inset: 0; z-index: -2; overflow: hidden;
   background: linear-gradient(160deg, #f7f9fd 0%, #eef2f9 55%, #f2f0fb 100%);
+  transition: background 0.35s ease;
+}
+body.dark .bg-scene {
+  background: linear-gradient(160deg, #0b0d12 0%, #11141c 55%, #0e1220 100%);
 }
 .bg-blob {
   position: absolute;
@@ -81,100 +85,44 @@ button { font: inherit; }
 .bg-blob-a { left: -8%; top: -12%; background: radial-gradient(circle, rgba(99, 102, 241, 0.5), transparent 68%); }
 .bg-blob-b { right: -10%; top: 26%; background: radial-gradient(circle, rgba(139, 92, 246, 0.44), transparent 68%); animation-delay: -5s; }
 .bg-blob-c { left: 16%; bottom: -16%; background: radial-gradient(circle, rgba(6, 182, 212, 0.4), transparent 68%); animation-delay: -9s; }
+body.dark .bg-blob-a { background: radial-gradient(circle, rgba(99, 102, 241, 0.22), transparent 68%); }
+body.dark .bg-blob-b { background: radial-gradient(circle, rgba(139, 92, 246, 0.18), transparent 68%); }
+body.dark .bg-blob-c { background: radial-gradient(circle, rgba(6, 182, 212, 0.16), transparent 68%); }
 @keyframes blob-pulse { from { opacity: 0.85; } to { opacity: 0.5; } }
 .bg-circuit { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* ---------- 液态玻璃材质 ---------- */
-.glassy {
-  position: relative; overflow: hidden; isolation: isolate;
-  border: 1px solid var(--line);
-}
-/* 顶部受光面：静态环境高光渐变（透明 ≠ 白色——不再使用动画扫光与白色描边） */
-.glassy::before {
-  content: ""; position: absolute; inset: 0; z-index: 0;
-  border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 22%);
-}
+/* ---------- 功能层：WebGL 液态玻璃组件宿主 ----------
+   <liquid-glass> 是自定义元素，默认 inline，必须转为 block；
+   官方要求标签必须显式设置宽高（已写在 HTML 内联样式里）。 */
+liquid-glass { display: block; }
 
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glassy.glassy {
-    background: var(--glass-bg);
-    border-color: var(--glass-line);
-    box-shadow:
-      0 20px 50px rgba(15, 23, 42, 0.08),
-      inset 0 1px 0 var(--glass-edge-light),
-      inset 0 -10px 24px -18px var(--glass-occlusion);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  }
-}
-/* 导航折射增强类：仅 Chromium、由 JS 在滤镜节点就绪后挂到 header 元素本身。
-   扩散由滤镜内部的 feGaussianBlur(stdDeviation=16) 承担，与 blur-only 态视觉一致，
-   因此 ON/OFF 的唯一差异 = SDF 边缘位移。双层降级：本条声明在 Safari/Firefox
-   被整条丢弃时，上方基础 blur-only 仍生效。 */
-.site-header.svg-refraction {
-  -webkit-backdrop-filter: url(#sdf-lens) saturate(var(--glass-sat));
-  backdrop-filter: url(#sdf-lens) saturate(var(--glass-sat));
-}
-/* 完全不支持时回退为高不透明实色面板 */
-.no-glass .glassy.glassy {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: var(--line);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: var(--shadow);
-}
-.no-glass .glassy::before { content: none; }
-/* ---------- 导航：悬浮圆角液态玻璃胶囊 ----------
-   完全颠覆旧版"通栏吸顶条"：导航像 macOS 的悬浮 Dock 一样以 max-content
-   宽度居中悬浮于顶部 14px，四周露出背景环境，圆角 20px，
-   SDF 折射按胶囊真实圆角建模（中心平整、边缘带弯光）。 */
-.site-header {
+/* 悬浮导航胶囊：桌面停靠顶部居中（网页导航惯例） */
+.glass-dock {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
-  z-index: 50;
-  width: min(100% - 24px, max-content);
-  border-radius: var(--nav-r);
-  background: rgba(255, 255, 255, 0.9);
+  z-index: 60;
+  width: min(92vw, 600px);
 }
-.site-header.glassy { overflow: visible; } /* 下拉菜单不被玻璃裁剪 */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .site-header.glassy {
-    background: rgba(255, 255, 255, 0.42);
-    border-color: var(--glass-line);
-    box-shadow:
-      0 12px 32px rgba(15, 23, 42, 0.14),
-      inset 0 1px 0 var(--glass-edge-light),
-      inset 0 -10px 24px -18px var(--glass-occlusion);
-  }
-}
-.nav {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 14px; padding: 8px 12px 8px 18px;
-}
-.brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.05em; padding-left: 2px; }
-.brand span { color: var(--primary); }
-.nav-links { display: flex; align-items: center; gap: 4px; }
-.nav-links a {
-  font-size: 0.92rem; color: var(--muted); font-weight: 500;
-  padding: 8px 14px; border-radius: var(--nav-r-pill);
-  transition: color 0.2s, background 0.2s, box-shadow 0.2s;
-}
-.nav-links a:hover { color: var(--ink); background: rgba(15, 23, 42, 0.06); }
-/* 选中态 = 实验室导航的深色 pill（CTA 是主色 pill，不参与换肤） */
-.nav-links a.active:not(.nav-cta) {
-  color: #fff; background: rgba(15, 23, 42, 0.88);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.28);
-}
-.nav-links .nav-cta {
-  color: #fff; background: var(--primary); padding: 8px 18px;
-  border-radius: 999px; margin-left: 6px;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.22);
-}
-.nav-links .nav-cta:hover { color: #fff; background: var(--primary-dark); }
-.nav-toggle { display: none; }
 
-/* ---------- 首屏（顶部为悬浮胶囊让位：14px 悬浮 + 胶囊高度 + 呼吸空间） ---------- */
-.hero { position: relative; overflow: hidden; padding: 132px 0 0; }
+/* 降级导航：组件库不可达时显形为实色导航条（可访问性底线） */
+.fallback-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 70;
+  display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+  padding: 14px 20px;
+  background: rgba(255, 255, 255, 0.95);
+  border-bottom: 1px solid var(--line);
+}
+body.dark .fallback-nav { background: rgba(24, 27, 36, 0.95); }
+.fallback-nav a { color: var(--muted); font-weight: 500; padding: 6px 10px; }
+.fallback-nav a:hover { color: var(--primary); }
+
+/* 仅屏幕阅读器可见 */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- 首屏（顶部为悬浮胶囊让位） ---------- */
+.hero { position: relative; overflow: hidden; padding: 176px 0 0; }
 .hero::before {
   content: ""; position: absolute; z-index: -1;
   width: 620px; height: 620px; right: -180px; top: -220px;
@@ -194,26 +142,14 @@ button { font: inherit; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .hero-desc { color: var(--muted); max-width: 520px; margin-bottom: 30px; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 34px; }
-
-.btn {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 12px 24px; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
-  transition: transform 0.2s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
-}
-.btn:hover { transform: translateY(-2px); }
-.btn:active { transform: translateY(0) scale(0.96); } /* 实验室 pill-btn 按压语义 */
-.btn-primary { background: var(--primary); color: #fff; box-shadow: 0 12px 26px rgba(79, 70, 229, 0.25); }
-.btn-primary:hover { background: var(--primary-dark); color: #fff; }
-.btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
-.btn-ghost:hover { border-color: var(--primary); color: var(--primary); background: rgba(255, 255, 255, 0.5); }
+.hero-actions { margin-bottom: 34px; max-width: 420px; }
 
 .socials { display: flex; gap: 22px; }
 .socials a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; transition: color 0.2s; }
 .socials a:hover { color: var(--primary); }
 .socials svg { width: 20px; height: 20px; fill: currentColor; }
 
-.hero-visual { position: relative; display: grid; place-items: center; }
+.hero-visual { position: relative; display: grid; place-items: center; gap: 26px; }
 .avatar-ring {
   width: min(360px, 80vw); aspect-ratio: 1; padding: 10px;
   border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent));
@@ -221,22 +157,19 @@ button { font: inherit; }
   animation: float 7s ease-in-out infinite;
 }
 .avatar-ring img { width: 100%; height: 100%; border-radius: 50%; background: #fff; object-fit: cover; }
-.status-card {
-  position: absolute; right: 2%; bottom: 5%;
-  display: flex; align-items: center; gap: 10px;
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: 999px; padding: 10px 18px; font-size: 0.85rem; font-weight: 600;
-  box-shadow: var(--shadow);
-}
-.status-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14); }
+
+/* 玻璃主题开关块：标签在组件下方（不遮挡 WebGL 画布触控区域） */
+.theme-block { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.theme-label { font-size: 0.82rem; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
 @keyframes float { 50% { transform: translateY(-10px); } }
 
+/* ---------- 内容层：全部实色（HIG：玻璃不得进入内容层） ---------- */
 .stats {
   display: grid; grid-template-columns: repeat(3, 1fr);
   margin-top: 78px; padding: 22px 12px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
 }
-.stat { text-align: center; border-right: 1px solid rgba(148, 163, 184, 0.28); }
+.stat { text-align: center; border-right: 1px solid var(--line); }
 .stat:last-child { border-right: 0; }
 .stat dd { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.2; }
 .stat dt { color: var(--muted); font-size: 0.88rem; }
@@ -245,6 +178,9 @@ button { font: inherit; }
 .section { padding: 100px 0; }
 .section-muted {
   background: linear-gradient(180deg, rgba(241, 245, 249, 0.55), rgba(241, 245, 249, 0.12));
+}
+body.dark .section-muted {
+  background: linear-gradient(180deg, rgba(17, 20, 28, 0.55), rgba(17, 20, 28, 0.1));
 }
 .section-heading { max-width: 680px; margin-bottom: 44px; }
 .section-heading h2 { font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.04em; line-height: 1.2; margin: 10px 0 14px; }
@@ -290,7 +226,7 @@ button { font: inherit; }
 .project-card:hover {
   transform: translateY(-5px) scale(1.012);
   box-shadow: 0 26px 60px rgba(79, 70, 229, 0.16);
-  border-color: #c7d2fe;
+  border-color: var(--primary);
 }
 .project-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--primary); background: var(--soft); padding: 5px 11px; border-radius: 999px; }
 .project-card h3 { font-size: 1.25rem; letter-spacing: -0.02em; margin: 0; word-break: break-word; }
@@ -322,36 +258,42 @@ button { font: inherit; }
 }
 .friend-chip:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-2px); }
 
+/* Siri 声波玻璃组件块 */
+.wave-block { margin-top: 40px; display: flex; justify-content: center; }
+
 /* 页脚 & 回到顶部 */
 .site-footer { border-top: 1px solid var(--line); padding: 30px 0; }
 .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .footer-inner p { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .to-top {
   position: fixed; right: 24px; bottom: 24px; z-index: 40;
-  width: 44px; height: 44px; border-radius: 50%;
+  width: 44px; height: 44px; border-radius: 50%; /* HIG：44×44pt 触控目标 */
   border: 1px solid var(--line); background: var(--surface); color: var(--primary);
   font-size: 1.2rem; cursor: pointer; box-shadow: var(--shadow);
   opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
 }
 .to-top.visible { opacity: 1; pointer-events: auto; }
 .to-top:hover { transform: translateY(-3px); }
-.to-top:active { transform: scale(0.9); } /* 实验室 dock-item 按压语义 */
+.to-top:active { transform: scale(0.9); }
+
+/* 按钮（联系区 GitHub 入口） */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 12px 24px; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(0.96); }
+.btn-primary { background: var(--primary); color: #fff; box-shadow: 0 12px 26px rgba(79, 70, 229, 0.25); }
+.btn-primary:hover { background: var(--primary-dark); color: #fff; }
 
 /* 出场动画 */
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.65s ease, transform 0.65s ease; }
 .reveal.is-visible { opacity: 1; transform: none; }
-/* reveal 与玻璃共存修复：含 .glassy 后代的容器只做位移入场——opacity<1 的祖先会创建
-   backdrop root，玻璃入场期间将采样不到页面背景而出现"空玻璃"（Phase 1 审查发现的隐性 bug） */
-.reveal.reveal-solid { opacity: 1; transition: transform 0.65s ease; }
-
-/* 可选导航收缩（默认关闭，由 main.js 的 NAV_CONDENSE_ENABLED 开关控制）：
-   胶囊以 padding 收缩 + tint 升档（实验室 nav-condensed 语义） */
-.site-header.nav-condensed .nav { padding-block: 5px; }
-.site-header.nav-condensed.glassy { --glass-tint: 0.4; }
 
 /* 触屏按压反馈（hover:none 环境生效，不影响桌面 hover） */
 @media (hover: none) {
-  .btn:active, .skill-grid li:active, .project-card:active, .friend-chip:active {
+  .skill-grid li:active, .project-card:active, .friend-chip:active {
     transform: scale(0.97);
     transition: transform 0.12s ease;
   }
@@ -359,51 +301,25 @@ button { font: inherit; }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 900px) {
-  .nav { padding: 6px 10px 6px 14px; }
-  .nav-toggle {
-    display: flex; flex-direction: column; justify-content: center; gap: 5px;
-    width: 44px; height: 40px; padding: 8px; background: none;
-    border: 1px solid var(--line); border-radius: 12px; cursor: pointer;
+  /* HIG tab-bars：手机端标签栏停靠底部（组件本名 bottom-tabs），避让安全区 */
+  .glass-dock {
+    top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    width: min(94vw, 600px);
   }
-  .nav-toggle span { display: block; height: 2px; background: var(--ink); border-radius: 2px; transition: transform 0.2s, opacity 0.2s; }
-  .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-  .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
-  .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-  /* 下拉面板：悬浮于胶囊下方的独立玻璃卡片（不再通栏贴合） */
-  .nav-links {
-    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
-    min-width: 220px;
-    flex-direction: column; align-items: stretch; gap: 4px;
-    background: rgba(255, 255, 255, 0.86);
-    -webkit-backdrop-filter: blur(18px) saturate(1.8);
-    backdrop-filter: blur(18px) saturate(1.8);
-    border: 1px solid var(--glass-line);
-    border-radius: 16px;
-    padding: 12px; box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
-    display: none;
-  }
-  .nav-links.open { display: flex; }
-  .nav-links a { padding: 10px 14px; }
-  .nav-links .nav-cta { text-align: center; margin-top: 8px; }
-  .hero { padding-top: 104px; }
+  html { scroll-padding-top: 24px; }
+  .hero { padding-top: 96px; }
   .hero-grid { grid-template-columns: 1fr; gap: 44px; text-align: center; }
   .hero-desc { margin-inline: auto; }
-  .hero-actions, .socials { justify-content: center; }
+  .hero-actions { margin-inline: auto; }
+  .socials { justify-content: center; }
   .hero-visual { order: -1; }
   .avatar-ring { width: min(260px, 62vw); }
-  .status-card { right: 12%; }
   .about-grid { grid-template-columns: 1fr; gap: 24px; }
   .skill-grid, .project-grid { grid-template-columns: repeat(2, 1fr); }
   .section { padding: 76px 0; }
-}
-
-@media (max-width: 768px) {
-  /* 小屏玻璃降档：blur ≤12px（移动端不开折射，由 JS 保证），减轻 GPU 负担 */
-  .bg-blob { width: clamp(320px, 70vw, 560px); }
-  .glassy.glassy {
-    -webkit-backdrop-filter: blur(12px) saturate(1.5);
-    backdrop-filter: blur(12px) saturate(1.5);
-  }
+  /* 底部 Dock 与回顶按钮避让 */
+  .to-top { right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 148px); }
+  body { padding-bottom: 150px; }
 }
 
 @media (max-width: 600px) {
