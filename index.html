@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f9fd" />
   <title>WenJaper · 个人网站</title>
   <meta name="description" content="WenJaper 的个人网站：关于我、技能、作品与联系方式。" />
   <meta property="og:title" content="WenJaper · 个人网站" />
@@ -12,10 +13,53 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- SDF 折射滤镜载体：位移图由 main.js 按导航胶囊实际尺寸与圆角用 canvas 生成后注入 #sdf-defs。
+       真折射 = 圆角矩形 SDF 位移场 + feDisplacementMap，中心平整、仅边缘带弯光；
+       仅 Chromium 生效，其余浏览器自动回退 blur-only 液态玻璃。 -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs id="sdf-defs"></defs>
+  </svg>
+
+  <!-- 固定背景层：极光渐变 + 光斑 + 电路走线，液态玻璃折射的就是这层画面 -->
+  <div class="bg-scene" aria-hidden="true">
+    <div class="bg-blob bg-blob-a"></div>
+    <div class="bg-blob bg-blob-b"></div>
+    <div class="bg-blob bg-blob-c"></div>
+    <svg class="bg-circuit" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <g fill="none" stroke="#6366f1" stroke-width="2" stroke-opacity="0.18" stroke-linecap="round">
+        <path d="M-20 140 H300 L360 200 H620" />
+        <path d="M1460 100 H1180 L1120 160 H960" />
+        <path d="M-20 760 H180 L240 820 H520" />
+        <path d="M1460 700 H1240 L1180 760 H900" />
+        <path d="M-20 420 H140 L200 480 H420" />
+        <path d="M1460 500 H1320 L1260 560 H1100" />
+        <path d="M760 940 V800 L820 740 H980" />
+        <path d="M620 -20 V120 L560 180 H420" />
+      </g>
+      <g fill="#6366f1" fill-opacity="0.22">
+        <circle cx="620" cy="200" r="4" /><circle cx="960" cy="160" r="4" />
+        <circle cx="520" cy="820" r="4" /><circle cx="900" cy="760" r="4" />
+        <circle cx="420" cy="480" r="4" /><circle cx="1100" cy="560" r="4" />
+        <circle cx="980" cy="740" r="4" /><circle cx="420" cy="180" r="4" />
+        <circle cx="100" cy="640" r="3" /><circle cx="124" cy="640" r="3" />
+        <circle cx="148" cy="640" r="3" /><circle cx="172" cy="640" r="3" />
+      </g>
+      <g fill="none" stroke="#06b6d4" stroke-width="2" stroke-opacity="0.16" stroke-linecap="round">
+        <path d="M-20 600 H160 L220 660 H480" />
+        <path d="M1460 260 H1260 L1200 320 H1020" />
+        <path d="M880 -20 V100 L940 160 H1080" />
+      </g>
+      <g fill="#06b6d4" fill-opacity="0.18">
+        <circle cx="480" cy="660" r="4" /><circle cx="1020" cy="320" r="4" /><circle cx="1080" cy="160" r="4" />
+      </g>
+    </svg>
+  </div>
+
   <a class="skip-link" href="#main">跳到主要内容</a>
 
-  <header class="site-header" id="top">
-    <nav class="nav container" aria-label="主导航">
+  <!-- 悬浮圆角液态玻璃导航胶囊：不吸顶、不通栏，居中悬浮于顶部 -->
+  <header class="site-header glassy" id="top">
+    <nav class="nav" aria-label="主导航">
       <a class="brand" href="#top" aria-label="回到顶部">WJ<span>.</span></a>
       <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="打开菜单">
         <span></span><span></span><span></span>
@@ -39,12 +83,11 @@
           <h1>WenJaper<span class="dot">.</span></h1>
           <p class="hero-headline">把想法变成 <span class="gradient-text">可用的产品</span>。</p>
           <p class="hero-desc">
-            这里记录我在做的事、用过的技术和做过的项目。
-            <!-- TODO: 用一段 1-2 句的个人介绍替换这段文字 -->
+            这里记录我在做的事、用过的技术和做过的项目，也放一些还在打磨的小想法。
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#projects">查看作品 <span aria-hidden="true">→</span></a>
-            <a class="btn btn-ghost" href="#contact">联系我</a>
+            <a class="btn btn-ghost glassy" href="#contact">联系我</a>
           </div>
           <div class="socials">
             <a href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页">
@@ -62,7 +105,7 @@
           <div class="avatar-ring">
             <img id="github-avatar" src="https://avatars.githubusercontent.com/u/294740470?v=4" alt="WenJaper 的头像" width="220" height="220" />
           </div>
-          <div class="status-card">
+          <div class="status-card glassy">
             <span class="status-dot" aria-hidden="true"></span>
             <span>持续构建中</span>
           </div>
@@ -92,7 +135,6 @@
           </p>
           <p>
             目前这个网站就是我的起点：简单、直接、持续更新。
-            <!-- TODO: 替换为你自己的经历、兴趣与当下目标 -->
           </p>
           <a class="text-link" href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer">去 GitHub 了解我 <span aria-hidden="true">↗</span></a>
         </div>
@@ -107,7 +149,6 @@
           <h2>常用工具箱</h2>
           <p>从前端页面到工程协作，这些是我日常会用到的东西。</p>
         </div>
-        <!-- TODO: 替换成你真正掌握的技能 -->
         <ul class="skill-grid reveal" id="skill-grid">
           <li><span class="skill-icon">◇</span><div><strong>HTML / CSS</strong><small>语义化布局与响应式设计</small></div></li>
           <li><span class="skill-icon">◇</span><div><strong>JavaScript</strong><small>交互逻辑与 DOM 操作</small></div></li>
@@ -145,8 +186,8 @@
         <span class="section-index">04 / 联系</span>
         <h2>有想法？聊聊看。</h2>
         <p>无论是项目合作、交流技术，还是简单打个招呼，都欢迎联系我。</p>
-        <!-- TODO: 把下面的 hello@example.com 换成你的真实邮箱 -->
-        <a class="btn btn-primary" href="mailto:hello@example.com">给我发邮件 <span aria-hidden="true">→</span></a>
+        <a class="btn btn-primary" href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer">在 GitHub 上联系我 <span aria-hidden="true">→</span></a>
+        <!-- 想启用邮件联系：把上面按钮换成 <a class="btn btn-primary" href="mailto:你的邮箱">给我发邮件 <span aria-hidden="true">→</span></a> -->
         <a class="text-link" href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer">或者去 GitHub 找我 <span aria-hidden="true">↗</span></a>
         <div class="friend-links">
           <span class="friend-label">友站</span>
@@ -163,7 +204,7 @@
     </div>
   </footer>
 
-  <button class="to-top" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
+  <button class="to-top glassy" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
   <script src="main.js" defer></script>
 </body>
 </html>
