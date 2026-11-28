@@ -66,11 +66,9 @@ const SECTION_IDS = ['home', 'about', 'skills', 'projects', 'contact'];
 
 /* 组件规格：主题切换重建时使用（官方 SPA 标准模式） */
 const GLASS_SPECS = [
-  { host: '#glass-nav-host', id: 'glass-nav', mode: 'single-bottom-tabs', style: 'width:min(92vw,600px);height:120px;border-radius:28px;overflow:hidden', wallpaper: true },
-  { host: '#glass-actions-host', id: 'glass-actions', mode: 'buttons', style: 'width:min(100%,420px);height:240px;border-radius:28px;overflow:hidden', wallpaper: true },
-  { host: '#glass-theme-host', id: 'glass-theme', mode: 'single-toggle', style: 'width:170px;height:150px;border-radius:28px;overflow:hidden', wallpaper: true },
-  // siri-wave：官方注明 dark / wallpaper 属性对其无效
-  { host: '#glass-wave-host', id: 'glass-wave', mode: 'siri-wave', variant: 'wave', style: 'width:min(100%,640px);height:220px;border-radius:28px;overflow:hidden', wallpaper: false },
+  { host: '#glass-nav-host', id: 'glass-nav', mode: 'single-bottom-tabs', style: 'width:min(92vw,560px);height:96px;border-radius:24px;overflow:hidden', wallpaper: true },
+  { host: '#glass-actions-host', id: 'glass-actions', mode: 'buttons', style: 'width:min(100%,360px);height:140px;border-radius:22px;overflow:hidden', wallpaper: true },
+  { host: '#glass-theme-host', id: 'glass-theme', mode: 'single-toggle', style: 'width:124px;height:104px;border-radius:22px;overflow:hidden', wallpaper: true },
 ];
 
 let navEl = null;        // 当前导航组件实例（滚动侦同步用）
@@ -78,39 +76,59 @@ let spyTab = -1;         // 当前滚动侦识别的栏目
 let spySyncing = false;  // 程序化 setState 期间抑制事件回环
 let rebuilding = false;  // 主题重建期间忽略组件事件
 let currentDark = false;
+let rebuildGeneration = 0;
+let rebuildTimers = [];
 
-/* ---------- 壁纸快照：与页面 bg-scene 同源的渐变 + 光斑 ----------
-   WebGL 组件无法采样 DOM 背景，玻璃折射对象由壁纸传入；
-   data: URL 为官方认可方式（无需 CORS），生成一次反复使用。 */
+/* ---------- 壁纸快照：按原站背景场景重绘，而非只画三团近似色 ----------
+   组件库不能直接采样 DOM。这里以 1440×900 设计基准复刻 bg-scene：
+   同步线性底色、三处极光光斑、Hero 光晕和 SVG 电路走线。
+   动态 blob 的呼吸动画无法通过静态 wallpaper 实时同步，故采用中间亮度快照。 */
 const wallpaperCache = { light: null, dark: null };
 function makeWallpaper(dark) {
   const key = dark ? 'dark' : 'light';
   if (wallpaperCache[key]) return wallpaperCache[key];
   const cv = document.createElement('canvas');
-  cv.width = 720; cv.height = 540;
+  cv.width = 1440; cv.height = 900;
   const ctx = cv.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 720, 540);
+  const base = ctx.createLinearGradient(0, 0, 1440, 900);
   if (dark) {
-    g.addColorStop(0, '#0b0d12'); g.addColorStop(0.55, '#11141c'); g.addColorStop(1, '#0e1220');
+    base.addColorStop(0, '#0b0d12'); base.addColorStop(0.55, '#11141c'); base.addColorStop(1, '#0e1220');
   } else {
-    g.addColorStop(0, '#f7f9fd'); g.addColorStop(0.55, '#eef2f9'); g.addColorStop(1, '#f2f0fb');
+    base.addColorStop(0, '#f7f9fd'); base.addColorStop(0.55, '#eef2f9'); base.addColorStop(1, '#f2f0fb');
   }
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 540);
+  ctx.fillStyle = base; ctx.fillRect(0, 0, 1440, 900);
   const blob = (x, y, r, color) => {
     const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
     rg.addColorStop(0, color); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = rg; ctx.fillRect(0, 0, 720, 540);
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, 1440, 900);
   };
-  if (dark) {
-    blob(120, 90, 300, 'rgba(99, 102, 241, 0.22)');
-    blob(620, 300, 320, 'rgba(139, 92, 246, 0.18)');
-    blob(260, 480, 300, 'rgba(6, 182, 212, 0.16)');
-  } else {
-    blob(120, 90, 300, 'rgba(99, 102, 241, 0.5)');
-    blob(620, 300, 320, 'rgba(139, 92, 246, 0.44)');
-    blob(260, 480, 300, 'rgba(6, 182, 212, 0.4)');
-  }
-  const url = cv.toDataURL('image/jpeg', 0.85);
+  const alpha = dark ? [0.22, 0.18, 0.16] : [0.34, 0.30, 0.27];
+  blob(230, 238, 360, `rgba(99,102,241,${alpha[0]})`);
+  blob(1238, 579, 360, `rgba(139,92,246,${alpha[1]})`);
+  blob(575, 698, 360, `rgba(6,182,212,${alpha[2]})`);
+  blob(1310, 90, 310, dark ? 'rgba(99,102,241,0.07)' : 'rgba(99,102,241,0.09)');
+  ctx.save();
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = dark ? 'rgba(129,140,248,0.12)' : 'rgba(99,102,241,0.15)';
+  const paths = [
+    [[-20,140],[300,140],[360,200],[620,200]], [[1460,100],[1180,100],[1120,160],[960,160]],
+    [[-20,760],[180,760],[240,820],[520,820]], [[1460,700],[1240,700],[1180,760],[900,760]],
+    [[-20,420],[140,420],[200,480],[420,480]], [[1460,500],[1320,500],[1260,560],[1100,560]],
+    [[760,940],[760,800],[820,740],[980,740]], [[620,-20],[620,120],[560,180],[420,180]],
+  ];
+  for (const p of paths) { ctx.beginPath(); ctx.moveTo(p[0][0],p[0][1]); for(let i=1;i<p.length;i++) ctx.lineTo(p[i][0],p[i][1]); ctx.stroke(); }
+  ctx.strokeStyle = dark ? 'rgba(34,211,238,0.11)' : 'rgba(6,182,212,0.13)';
+  const cyan = [[-20,600],[160,600],[220,660],[480,660]];
+  ctx.beginPath(); cyan.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke();
+  const other = [[1460,260],[1260,260],[1200,320],[1020,320]];
+  ctx.beginPath(); other.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke();
+  const vertical = [[880,-20],[880,100],[940,160],[1080,160]];
+  ctx.beginPath(); vertical.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke();
+  ctx.fillStyle = dark ? 'rgba(129,140,248,0.18)' : 'rgba(99,102,241,0.18)';
+  [[620,200],[960,160],[520,820],[900,760],[420,480],[1100,560],[980,740],[420,180],[100,640],[124,640],[148,640],[172,640]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();});
+  ctx.restore();
+  const url = cv.toDataURL('image/jpeg', 0.9);
   wallpaperCache[key] = url;
   return url;
 }
@@ -136,7 +154,7 @@ function hydrateGlass(spec, el, dark) {
 function initGlassComponents() {
   let step = 0;
   const next = (fn) => setTimeout(fn, (step++) * 150);
-  const wp = makeWallpaper(false);
+  const wp = makeWallpaper(currentDark);
   GLASS_SPECS.forEach((spec) => {
     if (!spec.wallpaper) return;
     const el = document.getElementById(spec.id);
@@ -145,7 +163,7 @@ function initGlassComponents() {
   requestAnimationFrame(() => {
     GLASS_SPECS.forEach((spec) => {
       const el = document.getElementById(spec.id);
-      if (el) hydrateGlass(spec, el, false);
+      if (el) hydrateGlass(spec, el, currentDark);
     });
     markFallbackNavOk();
   });
@@ -158,30 +176,38 @@ function initGlassComponents() {
    3) 错峰 150ms。 */
 function rebuildGlassComponents(dark) {
   rebuilding = true;
+  const generation = ++rebuildGeneration;
+  rebuildTimers.forEach(clearTimeout);
+  rebuildTimers = [];
   document.querySelectorAll('liquid-glass').forEach((el) => el.remove());
   const wp = makeWallpaper(dark);
-  // 沉降间隔：等旧实例渲染循环完全停止后再建新实例，
-  // 避免 "useProgram: attempt to use a deleted object" 类 WebGL 警告
   GLASS_SPECS.forEach((spec, index) => {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      if (generation !== rebuildGeneration) return;
       const host = document.querySelector(spec.host);
       if (!host) return;
       const el = document.createElement('liquid-glass');
       el.id = spec.id;
       el.style.cssText = spec.style;
-      host.appendChild(el);              // 先 append（官方时序要求）
-      el.setAttribute('mode', spec.mode); // 再设 mode（先设后 append 不会触发重建）
-      if (spec.variant) el.setAttribute('variant', spec.variant);
+      host.appendChild(el);
+      el.setAttribute('mode', spec.mode);
       if (spec.wallpaper) el.setAttribute('wallpaper', wp);
       hydrateGlass(spec, el, dark);
     }, 250 + index * 150);
+    rebuildTimers.push(timer);
   });
-  setTimeout(() => { rebuilding = false; }, 250 + GLASS_SPECS.length * 150 + 400);
+  const finish = setTimeout(() => {
+    if (generation === rebuildGeneration) {
+      rebuilding = false;
+      rebuildTimers = [];
+    }
+  }, 250 + GLASS_SPECS.length * 150 + 400);
+  rebuildTimers.push(finish);
 }
-
 function setTheme(dark) {
   if (dark === currentDark) return;
   currentDark = dark;
+  try { localStorage.setItem('wenjaper-theme', dark ? 'dark' : 'light'); } catch (_) {}
   document.body.classList.toggle('dark', dark);
   rebuildGlassComponents(dark);
 }
@@ -323,6 +349,14 @@ async function loadProjects() {
     console.info('GitHub 仓库加载失败，使用静态作品卡片。', error.message);
   }
 }
+
+try {
+  const savedTheme = localStorage.getItem('wenjaper-theme');
+  currentDark = savedTheme ? savedTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+} catch (_) {
+  currentDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+document.body.classList.toggle('dark', currentDark);
 
 setupScrollEffects();
 setupScrollSpy();
