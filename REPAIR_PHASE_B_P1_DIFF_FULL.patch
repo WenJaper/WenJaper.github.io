@@ -1,0 +1,208 @@
+diff --git a/main.js b/main.js
+index 2b3111a..a7340e6 100644
+--- a/main.js
++++ b/main.js
+@@ -6,7 +6,8 @@
+    - 控制层（导航 / 幽灵按钮 / 状态卡 / 回顶）使用 .glassy 液态玻璃；
+      内容层（统计 / 技能 / 作品 / 联系）保持实色卡片。
+    - 降级链路：不支持 backdrop-filter → .no-glass 实色；
+-     Chromium → header 挂 .svg-refraction 叠加 SDF 折射（唯一折射件）；
++     Chromium → 结构检测 + 位移图生成校验 + 资源解码验证全部通过才挂 .svg-refraction
++     （dataset.sdfState: active / suspended / degraded，degraded 为终态保留 blur-only）；
+      移动端 / 触屏 → 不开折射，blur 降为 12px。
+    ============================================================ */
+ 
+@@ -191,6 +192,12 @@ function setupHeaderRefraction() {
+   const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua);
+   if (!chromium) return; // 其余引擎保持 blur-only（@supports 会误报 url() 支持，故用 UA 判定）
+ 
++  // 幂等守卫：折射只初始化一次，防重复 filter 节点 / ResizeObserver / 媒体查询监听。
++  // 刷新产生的是全新文档（defs 重新为空），不存在跨刷新残留。
++  if (header.dataset.sdfReady) return;
++  header.dataset.sdfReady = '1';
++  header.dataset.sdfState = 'init';
++
+   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+   const shouldApply = () =>
+     !window.matchMedia('(max-width: 768px)').matches
+@@ -256,33 +263,55 @@ function setupHeaderRefraction() {
+   };
+ 
+   // 滤镜节点（全站唯一实例）：feGaussianBlur(扩散) → feImage(位移图) → feDisplacementMap
+-  const filter = document.createElementNS(SVG_NS, 'filter');
+-  filter.setAttribute('id', 'sdf-lens');
+-  filter.setAttribute('color-interpolation-filters', 'sRGB');
+-  const feBlur = document.createElementNS(SVG_NS, 'feGaussianBlur');
+-  feBlur.setAttribute('in', 'SourceGraphic');
+-  feBlur.setAttribute('stdDeviation', String(REFRACTION.diffusion));
+-  feBlur.setAttribute('result', 'diffused');
+-  const feImg = document.createElementNS(SVG_NS, 'feImage');
+-  feImg.setAttribute('preserveAspectRatio', 'none');
+-  feImg.setAttribute('result', 'map');
+-  const feDisp = document.createElementNS(SVG_NS, 'feDisplacementMap');
+-  feDisp.setAttribute('in', 'diffused');
+-  feDisp.setAttribute('in2', 'map');
+-  feDisp.setAttribute('scale', String(REFRACTION.strength * 2));
+-  feDisp.setAttribute('xChannelSelector', 'R');
+-  feDisp.setAttribute('yChannelSelector', 'G');
+-  filter.append(feBlur, feImg, feDisp);
+-  defs.appendChild(filter);
++  let filter;
++  let feImg; // rebuild 需要：提留在 try 外保持作用域可用
++  try {
++    filter = document.createElementNS(SVG_NS, 'filter');
++    filter.setAttribute('id', 'sdf-lens');
++    filter.setAttribute('color-interpolation-filters', 'sRGB');
++    const feBlur = document.createElementNS(SVG_NS, 'feGaussianBlur');
++    feBlur.setAttribute('in', 'SourceGraphic');
++    feBlur.setAttribute('stdDeviation', String(REFRACTION.diffusion));
++    feBlur.setAttribute('result', 'diffused');
++    feImg = document.createElementNS(SVG_NS, 'feImage');
++    feImg.setAttribute('preserveAspectRatio', 'none');
++    feImg.setAttribute('result', 'map');
++    const feDisp = document.createElementNS(SVG_NS, 'feDisplacementMap');
++    feDisp.setAttribute('in', 'diffused');
++    feDisp.setAttribute('in2', 'map');
++    feDisp.setAttribute('scale', String(REFRACTION.strength * 2));
++    feDisp.setAttribute('xChannelSelector', 'R');
++    feDisp.setAttribute('yChannelSelector', 'G');
++    filter.append(feBlur, feImg, feDisp);
++    defs.appendChild(filter);
++  } catch (error) {
++    header.dataset.sdfState = 'degraded';
++    header.dataset.sdfReason = `filter-build:${error.message}`;
++    return; // 滤镜构建失败：保持 blur-only，不注入任何资源
++  }
++
++  // 结构自检（检测层 1/3：结构检测——节点存在且参数正确）
++  if (filter.childNodes.length !== 3
++    || !filter.querySelector('feGaussianBlur[stdDeviation="16"]')
++    || !filter.querySelector('feImage[result="map"]')
++    || filter.querySelector('feDisplacementMap')?.getAttribute('scale') !== String(REFRACTION.strength * 2)) {
++    header.dataset.sdfState = 'degraded';
++    header.dataset.sdfReason = 'filter-structure-mismatch';
++    return;
++  }
+ 
+   let lastW = 0, lastH = 0, rafId = 0;
+   const rebuild = () => {
+     const w = header.offsetWidth, h = header.offsetHeight;
+-    if (w < 4 || h < 4) return;
+-    if (w === lastW && h === lastH) return; // 尺寸未变不重建，防重复初始化
++    if (w < 4 || h < 4) return null;
++    if (w === lastW && h === lastH) return feImg.getAttribute('href'); // 尺寸未变不重建，防重复初始化
+     lastW = w; lastH = h;
+     const t0 = performance.now();
+     const url = buildMap(w, h, parseRadiusPx(header, w, h));
++    // 生成结果校验：toDataURL 极端环境（内存不足 / 画布受限）可能返回空壳 URL
++    if (!/^data:image\/png;base64,/.test(url) || url.length < 100) {
++      throw new Error(`map-gen-invalid(len=${url.length})`);
++    }
+     feImg.setAttribute('href', url);
+     feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
+     const m = REFRACTION.margin;
+@@ -292,25 +321,82 @@ function setupHeaderRefraction() {
+     filter.setAttribute('width', `${((w + m * 2) / w) * 100}%`);
+     filter.setAttribute('height', `${((h + m * 2) / h) * 100}%`);
+     header.dataset.sdfRebuildMs = (performance.now() - t0).toFixed(1);
++    return url;
++  };
++
++  /* 降级：任何初始化 / 资源检查失败 → 移除折射类，保留 blur-only 液态玻璃。
++     布局（fixed / 圆角 / 居中）来自 .site-header 本身，与折射类无关，不受影响。
++     degraded 为终态：本会话不再重试（失败属环境性，重试只会反复闪烁）。 */
++  const degrade = (reason) => {
++    header.dataset.sdfState = 'degraded';
++    header.dataset.sdfReason = reason;
++    header.classList.remove('svg-refraction');
++  };
++
++  /* 资源加载检测：feImage 无标准加载事件 API（不虚构滤镜内部状态），
++     用同源解码器的 Image 解码同一 data URL 做代理验证——能解码 = feImage 输入有效。
++     视觉层验证（像素 diff）只在开发期测试脚本中执行，不进入生产代码。
++     probe 身份（generation）：每次验证递增。回调统一校验"状态仍 active + href 未换代 +
++     身份最新"，过期 probe（suspended 污染 / 并发误降级的根源）静默退出并清理 timer，
++     当前有效 probe 失败仍正常降级。 */
++  let probeGen = 0;
++  const verifyMapResource = (url, onOk) => {
++    const gen = ++probeGen;
++    let settled = false;
++    const isStale = () =>
++      settled                                        // 已结算（互斥）
++      || header.dataset.sdfState !== 'active'        // suspended/degraded：本 probe 失效
++      || feImg.getAttribute('href') !== url          // href 已被新 rebuild 换代
++      || gen !== probeGen;                           // 已有更新的 probe
++    const img = new Image();
++    const timer = setTimeout(() => {
++      if (isStale()) { settled = true; return; }
++      settled = true;
++      degrade('map-decode-timeout');
++    }, 1500);
++    img.onload = () => {
++      if (isStale()) { settled = true; clearTimeout(timer); return; }
++      settled = true;
++      clearTimeout(timer);
++      if (img.naturalWidth > 0) onOk();
++      else degrade('map-decode-empty');
++    };
++    img.onerror = () => {
++      if (isStale()) { settled = true; clearTimeout(timer); return; }
++      settled = true;
++      clearTimeout(timer);
++      degrade('map-decode-error');
++    };
++    img.src = url;
+   };
+ 
+   const apply = () => {
++    if (header.dataset.sdfState === 'degraded') return; // 已降级：保持 blur-only，不再尝试
+     if (!shouldApply()) {
+       header.classList.remove('svg-refraction'); // 移动端/触屏：折射归零，回退 blur-only
++      header.dataset.sdfState = 'suspended';
+       return;
+     }
+-    rebuild();
+-    // 滤镜节点就绪后再挂类，避免 url() 短暂指向空滤镜导致整条声明失效
+-    header.classList.add('svg-refraction');
++    header.dataset.sdfState = 'active';
++    let url;
++    try {
++      url = rebuild();
++    } catch (error) {
++      degrade(`rebuild:${error.message}`);
++      return;
++    }
++    if (url === null) return; // 尺寸未就绪，等 ResizeObserver 下一帧
++    if (header.classList.contains('svg-refraction')) return; // 重建：href 原子替换，不摘类，无闪烁
++    // 首次挂载：位移图资源验证通过后才挂类，避免 url() 指向坏资源导致 backdrop-filter 整条失效
++    verifyMapResource(url, () => {
++      if (header.dataset.sdfState === 'active') header.classList.add('svg-refraction');
++    });
+   };
+ 
+   apply();
+   const ro = new ResizeObserver(() => {
+     cancelAnimationFrame(rafId);
+-    rafId = requestAnimationFrame(() => {
+-      if (header.classList.contains('svg-refraction')) rebuild();
+-      else apply();
+-    });
++    rafId = requestAnimationFrame(apply);
+   });
+   ro.observe(header);
+   window.matchMedia('(max-width: 768px)').addEventListener('change', apply);
+diff --git a/style.css b/style.css
+index 681d30a..f01bf3f 100644
+--- a/style.css
++++ b/style.css
+@@ -430,7 +430,9 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
+   .hero-actions, .socials { justify-content: center; }
+   .hero-visual { order: -1; }
+   .avatar-ring { width: min(260px, 62vw); }
+-  .status-card { right: 12%; }
++  /* 状态卡退出绝对定位，改为独立流式排列（头像 → 状态卡 → 主题开关）：
++     修复窄视口下状态卡与主题开关横向+纵向双重重叠（Phase A 缺陷，390px 复现） */
++  .status-card { position: static; margin-top: 16px; }
+   .about-grid { grid-template-columns: 1fr; gap: 24px; }
+   .skill-grid, .project-grid { grid-template-columns: repeat(2, 1fr); }
+   .section { padding: 76px 0; }

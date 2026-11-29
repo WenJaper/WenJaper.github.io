@@ -1,0 +1,164 @@
+{
+  "url": "http://127.0.0.1:8091/material-lab-optics.html",
+  "screenshots": [
+    "optics-r1-grid-light-v0.png",
+    "optics-r1-grid-light-v1.png",
+    "optics-r1-grid-dark-v0.png",
+    "optics-r1-grid-dark-v1.png",
+    "optics-r1-text-light-v0.png",
+    "optics-r1-text-light-v1.png",
+    "optics-r1-text-dark-v0.png",
+    "optics-r1-text-dark-v1.png",
+    "optics-r1-blocks-light-v0.png",
+    "optics-r1-blocks-light-v1.png",
+    "optics-r1-blocks-dark-v0.png",
+    "optics-r1-blocks-dark-v1.png",
+    "optics-r1-site-light-v0.png",
+    "optics-r1-site-light-v1.png",
+    "optics-r1-site-dark-v0.png",
+    "optics-r1-site-dark-v1.png",
+    "optics-r1-grid-light-v0-proof.png",
+    "optics-r1-grid-light-v1-proof.png",
+    "optics-r1-grid-dark-v0-proof.png",
+    "optics-r1-grid-dark-v1-proof.png",
+    "optics-r1-text-light-v0-proof.png",
+    "optics-r1-text-light-v1-proof.png",
+    "optics-r1-text-dark-v0-proof.png",
+    "optics-r1-text-dark-v1-proof.png",
+    "optics-r1-resize-1366.png",
+    "optics-r1-mobile-390.png",
+    "optics-r1-firefox-grid-v1.png"
+  ],
+  "console": [],
+  "checks": {},
+  "pixel": {
+    "gridProof": {
+      "navRect": {
+        "x": 513.625,
+        "y": 179.765625,
+        "w": 412.75,
+        "h": 57.546875
+      },
+      "diffPixels": 1343,
+      "totalPixels": 22086,
+      "diffRatio": 0.0608,
+      "maxChannelDelta": 214,
+      "marksV0": [
+        718
+      ],
+      "marksV1": [
+        718
+      ],
+      "markShiftsPx": [
+        0
+      ],
+      "maxAbsShiftPx": 0
+    },
+    "textProof": {
+      "diffPixels": 2047,
+      "totalPixels": 21624,
+      "diffRatio": 0.0947
+    }
+  },
+  "perf": {
+    "cdp": {
+      "taskDurationDeltaMs": 124.9,
+      "scriptDurationDeltaMs": 0,
+      "layoutDurationDeltaMs": 3.7,
+      "recalcStyleDeltaMs": 45.3,
+      "samples": 12
+    },
+    "resize": {
+      "mapBuildMs": 29.09999999962747,
+      "mapBytes": 36026,
+      "mapSize": "541×186",
+      "filterRegion": "-64, -64, 541, 186",
+      "envSampleMs": 0.6999999992549419,
+      "env": {
+        "available": true,
+        "top": [
+          230,
+          233,
+          236
+        ],
+        "left": [
+          231,
+          233,
+          237
+        ],
+        "right": [
+          248,
+          250,
+          252
+        ],
+        "center": [
+          231,
+          231,
+          234
+        ]
+      },
+      "frameMs": 16.699999999999932,
+      "viewport": "1200×460",
+      "dpr": 1
+    },
+    "mobile": {
+      "rects": {
+        "stage": {
+          "x": 16,
+          "y": 293.515625,
+          "w": 358,
+          "h": 420
+        },
+        "nav": {
+          "x": 71.6171875,
+          "y": 308.515625,
+          "w": 246.765625,
+          "h": 91.5625
+        }
+      },
+      "metrics": {
+        "mapBuildMs": 22.09999999962747,
+        "mapBytes": 35502,
+        "mapSize": "375×220",
+        "filterRegion": "-64, -64, 375, 220",
+        "envSampleMs": 0.2999999998137355,
+        "env": {
+          "available": true,
+          "top": [
+            231,
+            233,
+            236
+          ],
+          "left": [
+            234,
+            236,
+            239
+          ],
+          "right": [
+            248,
+            250,
+            252
+          ],
+          "center": [
+            231,
+            233,
+            237
+          ]
+        },
+        "frameMs": 16.699999999999932,
+        "viewport": "358×420",
+        "dpr": 1
+      },
+      "hOverflow": 0
+    },
+    "frameMs": 16.699999999999932
+  },
+  "compatibility": {
+    "firefox": {
+      "errors": [],
+      "navClass": "site-header glassy active svg-refraction",
+      "computedBackdrop": "url(\"#optics-lens\") saturate(1.6)",
+      "mapBytes": 24658
+    }
+  }
+}

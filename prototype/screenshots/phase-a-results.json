@@ -1,0 +1,152 @@
+{
+  "results": {
+    "D1-悬浮定位": {
+      "status": "PASS",
+      "detail": "position=fixed top=14px radius=20px 宽=413px 居中偏差=0.0px"
+    },
+    "D1-圆角": {
+      "status": "PASS",
+      "detail": "border-radius=20px（契约基线 20px）"
+    },
+    "D1-svg-refraction类": {
+      "status": "PASS",
+      "detail": "class=\"site-header glassy svg-refraction\""
+    },
+    "D1-玻璃backdrop": {
+      "status": "PASS",
+      "detail": "backdrop-filter=url(\"#sdf-lens\") saturate(1.6)（折射开启时 blur 由滤镜链 feGaussianBlur 16 承担，见 D2）"
+    },
+    "D2-SDF结构": {
+      "status": "PASS",
+      "detail": "feGaussianBlur=16（=契约 blur 16px） feImage 无 width/height 属性（按 data URL 内在尺寸渲染，设计内） feDisplacementMap scale=20（=强度10×2）"
+    },
+    "D2-位移图尺寸匹配": {
+      "status": "PASS",
+      "detail": "位移图实际 509×149 = 导航 413×53 + 2×48px region 外扩"
+    },
+    "D2-折射强度": {
+      "status": "PASS",
+      "detail": "scale=20（Phase 2.5 验收值 strength 10 × 2，不允许更高）"
+    },
+    "D3-位移场几何": {
+      "status": "PASS",
+      "detail": "图 509,149 中心=128,128(期望128,128) 左缘=255,128(R偏离128=127) margin=255,128 角部=218,218"
+    },
+    "D3-关折射backdrop": {
+      "status": "PASS",
+      "detail": "关闭后 backdrop-filter=blur(16px) saturate(1.6)"
+    },
+    "D3-折射像素证据": {
+      "status": "PASS",
+      "detail": "Phase 3b 同款网格下扩展区域(导航+region外扩) diff=399px / 82967px（阈值 2）— ON/OFF 截图已存盘"
+    },
+    "D4-滚动稳定": {
+      "status": "PASS",
+      "detail": "滚动2000px后 top=14.0（期望14）折射类保持=true"
+    },
+    "D5-resize 1600px": {
+      "status": "PASS",
+      "detail": "top=14 居中偏差=0.0px 宽=413px（max-content 导航宽度与 1440 时相同，位移图按设计无需重建）"
+    },
+    "D5-位移图重建": {
+      "status": "PASS",
+      "detail": "导航宽度 413→533px 后位移图重建=true（ResizeObserver 生效性）"
+    },
+    "D5-resize 1100px": {
+      "status": "PASS",
+      "detail": "top=14 居中偏差=0.0px"
+    },
+    "D6-导航可点击": {
+      "status": "PASS",
+      "detail": "命中检测=true(hit=A) 点击后 scrollY=665"
+    },
+    "T1-明暗切换": {
+      "status": "PASS",
+      "detail": "body.dark=true aria-pressed=true"
+    },
+    "T1-深色玻璃token": {
+      "status": "PASS",
+      "detail": "深色下 header background=rgba(24, 27, 36, 0.24)（期望 rgba(24,27,36,0.24)）"
+    },
+    "T2-刷新持久化": {
+      "status": "PASS",
+      "detail": "刷新后 body.dark=true（localStorage 持久化）"
+    },
+    "T3-系统深色初始": {
+      "status": "PASS",
+      "detail": "colorScheme:dark 下初始 body.dark=true（无点击）"
+    },
+    "T3-系统深色token": {
+      "status": "PASS",
+      "detail": "初始深色下 header bg=rgba(24, 27, 36, 0.24)"
+    },
+    "T3-系统浅色初始": {
+      "status": "PASS",
+      "detail": "colorScheme:light 下初始浅色=true"
+    },
+    "F1-Firefox无折射类": {
+      "status": "PASS",
+      "detail": "class=\"site-header glassy\""
+    },
+    "F1-Firefox blur-only": {
+      "status": "PASS",
+      "detail": "backdrop-filter=blur(16px) saturate(1.6)"
+    },
+    "F1-Firefox悬浮": {
+      "status": "PASS",
+      "detail": "position=fixed top=14.0"
+    },
+    "F2-Firefox交互": {
+      "status": "PASS",
+      "detail": "点击导航后 scrollY=665"
+    },
+    "M1-窄视口关折射": {
+      "status": "PASS",
+      "detail": "class=\"site-header glassy\""
+    },
+    "M1-窄视口blur12": {
+      "status": "PASS",
+      "detail": "backdrop-filter=blur(12px) saturate(1.6)"
+    },
+    "M1-无横向溢出": {
+      "status": "PASS",
+      "detail": "scrollWidth=390 innerWidth=390"
+    },
+    "M1-胶囊在视口内": {
+      "status": "PASS",
+      "detail": "left=136 right=254 vw=390"
+    },
+    "M1-移动菜单展开": {
+      "status": "PASS",
+      "detail": "aria-expanded=true"
+    },
+    "M2-pointer:coarse关折射": {
+      "status": "PASS",
+      "detail": "pointer:coarse=true class含折射=false"
+    },
+    "M2-coarse blur12": {
+      "status": "PASS",
+      "detail": "backdrop-filter=blur(12px) saturate(1.6)"
+    },
+    "D7-浏览器缩放稳定性": {
+      "status": "NOT TESTED",
+      "detail": "Playwright 无浏览器级 zoom API；以两次 viewport resize（1600/1100）+ 位移图重建作为替代证据，真实缩放需人工复核"
+    }
+  },
+  "counts": {
+    "PASS": 32,
+    "FAIL": 0,
+    "NOT TESTED": 1
+  },
+  "consoleRecords": [
+    {
+      "browser": "chromium-desktop",
+      "type": "warning",
+      "text": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    }
+  ],
+  "env": {
+    "chromium": "156.0.8078.4",
+    "firefox": "157.0"
+  }
+}

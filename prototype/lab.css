@@ -1,0 +1,912 @@
+/* ============================================================
+   Liquid Glass Lab — Phase 2 原型样式
+   对齐 LIQUID_GLASS_DESIGN_SYSTEM.md 的 tokens 与分级结构。
+   注意：本文件仅服务 prototype/ 实验室，不属于正式网站。
+   ============================================================ */
+
+/* ---------- 0. Registered properties（让 tint 透明度可过渡/可动画） ---------- */
+@property --tint-a {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.22;
+}
+
+/* ---------- 1. Design Tokens ---------- */
+:root {
+  /* Transparency 三级材质 */
+  --g-tint-clear: 0.08;
+  --g-tint-regular: 0.22;
+  --g-tint-tinted: 0.46;
+
+  /* Diffusion 分档 */
+  --g-blur-1: 8px;
+  --g-blur-2: 10px;
+  --g-blur-3: 16px;
+  --g-sat: 1.6;
+
+  /* 高光强度默认（= 方案 B，被 data-glassmode 覆盖） */
+  --g-arc-peak: 0.24;
+  --g-spec-top: 0.24;
+
+  /* Fresnel / Highlight（Phase 2.5：透明 ≠ 白色——白边家族全部弱化，
+     高光改为局部受光面 + 环境遮蔽，值随 glassmode 方案联动） */
+  --g-edge-dark: rgba(15, 23, 42, 0.16);
+  --g-border: rgba(255, 255, 255, 0.08);
+  --g-spec-size: 170px;
+
+  /* 导航形态（容器与选中 pill 分离；data-navshape 三组方案） */
+  --nav-r-c: 20px;
+  --nav-r-p: 14px;
+  --dock-r: 20px;
+
+  /* Depth */
+  --g-shadow-1: 0 4px 16px rgba(15, 23, 42, 0.10);
+  --g-shadow-2: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --g-shadow-3: 0 24px 64px rgba(15, 23, 42, 0.18);
+
+  /* Radius 阶梯 */
+  --g-r-sm: 10px;
+  --g-r-md: 16px;
+  --g-r-lg: 24px;
+  --g-r-xl: 32px;
+  --g-r-pill: 999px;
+
+  /* Motion */
+  --g-dur-fast: 150ms;
+  --g-dur-base: 280ms;
+  --g-dur-slow: 520ms;
+  --g-ease-std: cubic-bezier(0.2, 0.6, 0.2, 1);
+  --g-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --g-ease-exit: cubic-bezier(0.4, 0, 0.7, 0.2);
+
+  /* Lab 环境色（明暗由 html[data-env] 切换） */
+  --page-bg: linear-gradient(180deg, #e9edf5 0%, #dde3ee 100%);
+  --page-text: #0f172a;
+  --chrome-card: rgba(255, 255, 255, 0.86);
+  --chrome-border: rgba(15, 23, 42, 0.10);
+  --muted: #5b6474;
+  --accent: #4f46e5;
+}
+
+html[data-env='dark'] {
+  --page-bg: linear-gradient(180deg, #0b0d12 0%, #11141c 100%);
+  --page-text: #e7eaf3;
+  --chrome-card: rgba(24, 27, 36, 0.9);
+  --chrome-border: rgba(255, 255, 255, 0.12);
+  --muted: #98a1b3;
+  --g-border: rgba(255, 255, 255, 0.12);
+  --g-edge-dark: rgba(0, 0, 0, 0.4);
+  --g-shadow-1: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --g-shadow-2: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --g-shadow-3: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- 1.1 材质方案 A/B/C（Phase 2.5 对照实验，作用于全局 tokens） ----------
+   A 极致透明：弱 tint、弱高光，背景可见度优先
+   B 平衡（默认）：透明为主 + 适量扩散/环境反射
+   C 强光学：更明显的 tint/扩散/边缘光（仍非白描边、非塑料膜） */
+html[data-glassmode='a'] {
+  --g-tint-regular: 0.08;
+  --g-blur-2: 7px;
+  --g-sat: 1.5;
+  --g-border: rgba(255, 255, 255, 0.05);
+  --g-arc-peak: 0.14;
+  --g-spec-top: 0.14;
+}
+html[data-glassmode='b'] {
+  --g-tint-regular: 0.14;
+  --g-blur-2: 10px;
+  --g-sat: 1.6;
+  --g-border: rgba(255, 255, 255, 0.08);
+  --g-arc-peak: 0.24;
+  --g-spec-top: 0.24;
+}
+html[data-glassmode='c'] {
+  --g-tint-regular: 0.19;
+  --g-blur-2: 13px;
+  --g-sat: 1.7;
+  --g-border: rgba(255, 255, 255, 0.11);
+  --g-arc-peak: 0.32;
+  --g-spec-top: 0.32;
+}
+html[data-glassmode='a'] .glass { --spec-peak: 0.38; }
+html[data-glassmode='c'] .glass { --spec-peak: 0.62; }
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, 'Segoe UI', sans-serif;
+  background: var(--page-bg);
+  color: var(--page-text);
+  min-height: 100vh;
+  transition: background 280ms var(--g-ease-std), color 280ms var(--g-ease-std);
+  overflow-x: hidden;
+}
+
+.defs-svg { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- 3. 玻璃基类 ---------- */
+/* 折射双声明结构：基类 = blur-only 完整声明（全浏览器可用）；
+   Chromium 真折射由 JS 以内联 backdrop-filter: url(#lens-N) 覆盖。 */
+.glass {
+  --tint-a: var(--g-tint-regular);
+  --mat-blur: var(--g-blur-2);
+  --sat: var(--g-sat);
+  --spec-peak: 0.5;
+  --fresnel: 1;
+  --shadow-outer: var(--g-shadow-2);
+  position: relative;
+  border-radius: var(--radius, var(--g-r-md));
+  border: 1px solid var(--g-border);
+  background: rgb(255 255 255 / var(--tint-a));
+  -webkit-backdrop-filter: blur(var(--blur, var(--mat-blur))) saturate(var(--sat));
+  backdrop-filter: blur(var(--blur, var(--mat-blur))) saturate(var(--sat));
+  /* Phase 2.5：删除顶部白线 + 24px 白渗光（"白色边框感"的来源之一），
+     体积感交给外阴影与 ::after 的受光面/环境遮蔽 */
+  box-shadow: var(--shadow-outer);
+  overflow: hidden;
+  transition:
+    --tint-a 300ms var(--g-ease-std),
+    background-color 280ms var(--g-ease-std),
+    box-shadow 280ms var(--g-ease-std),
+    transform 280ms var(--g-ease-std),
+    padding 280ms var(--g-ease-std),
+    -webkit-backdrop-filter 280ms var(--g-ease-std),
+    backdrop-filter 280ms var(--g-ease-std);
+}
+
+/* 深色环境：iOS 27 自动降透明（tint 加深一档） */
+html[data-env='dark'] .glass {
+  background: rgb(22 25 33 / calc(var(--tint-a) + 0.2));
+}
+
+/* ---------- 3.1 背景自适应变体（Phase 2.5，B1 修复）----------
+   透明材质必须跟随背景明暗切换明暗变体（iOS 真实行为）：
+   纯黑背景下玻璃切换为深色变体（深 tint + 浅色文字），
+   而不是铺一层白色来"制造可读性"。仅作用于舞台内的玻璃，
+   悬浮层（工具栏/Dock）背景是页面内容，不随单块舞台背景切换。 */
+body[data-bg='black'] .stage .glass {
+  background: rgb(26 29 38 / calc(var(--tint-a) + 0.22));
+  color: #e7eaf3;
+}
+body[data-bg='black'] .stage .glass::after {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+body[data-bg='black'] .stage .nav-indicator { --nav-pill-bg: rgba(255, 255, 255, 0.92); }
+body[data-bg='black'] .stage .nav-link.is-active { --nav-pill-fg: #0f172a; }
+
+/* 三级材质语义档 */
+.glass[data-material='clear']   { --tint-a: var(--g-tint-clear);   --mat-blur: var(--g-blur-1); }
+.glass[data-material='regular'] { --tint-a: var(--g-tint-regular); --mat-blur: var(--g-blur-2); }
+.glass[data-material='tinted']  { --tint-a: var(--g-tint-tinted);  --mat-blur: var(--g-blur-3); }
+
+/* 内容层在光效层之上 */
+.glass > * { position: relative; z-index: 2; }
+.glass .g-spec, .glass .g-arc { z-index: 1; }
+
+/* ---------- 4. 镜面高光（transform 驱动的独立 overlay，禁止 background-position 动画） ---------- */
+/* Phase 2.5：峰值整体下调——指针光斑是局部环境反射，不是组件外轮廓 */
+.g-spec {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--g-spec-size);
+  height: var(--g-spec-size);
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.18) 42%,
+    rgba(255, 255, 255, 0) 70%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity var(--g-dur-fast) var(--g-ease-std);
+}
+
+html[data-env='dark'] .g-spec {
+  background: radial-gradient(circle,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.15) 42%,
+    rgba(255, 255, 255, 0) 70%);
+}
+
+/* ---------- 5. 菲涅尔边缘（Phase 2.5 重做）：环境反射弧 + 受光面 + 遮蔽内缘 ----------
+   旧版四层白边（border 0.34 + 顶白线 0.9 + ::after 四向白线 + conic 全环 0.92）
+   被"恒定白色描边"取代为：只在顶部受光方向出现、随环境明暗变化的局部光。 */
+.g-arc {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.2px;
+  /* 仅顶部 ±34° 受光（conic 0deg = 12 点方向），左右与底部为 0 */
+  background: conic-gradient(from 0deg at 50% 50%,
+    rgba(255, 255, 255, var(--g-arc-peak)) 0deg,
+    rgba(255, 255, 255, calc(var(--g-arc-peak) * 0.85)) 14deg,
+    rgba(255, 255, 255, calc(var(--g-arc-peak) * 0.4)) 34deg,
+    rgba(255, 255, 255, 0) 60deg,
+    rgba(255, 255, 255, 0) 290deg,
+    rgba(255, 255, 255, calc(var(--g-arc-peak) * 0.4)) 326deg,
+    rgba(255, 255, 255, calc(var(--g-arc-peak) * 0.85)) 346deg,
+    rgba(255, 255, 255, var(--g-arc-peak)) 360deg);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: var(--fresnel);
+  will-change: transform;
+}
+html[data-env='dark'] .g-arc { --g-arc-peak: 0.32; }
+
+/* 受光面（顶部渐变，有方向性）+ 环境遮蔽内缘（底部微暗），挂在 ::after 便于整组开关 */
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, var(--g-spec-top)) 0%,
+    rgba(255, 255, 255, calc(var(--g-spec-top) * 0.35)) 16%,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(255, 255, 255, 0) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08);
+  opacity: var(--fresnel);
+  transition: opacity 280ms var(--g-ease-std);
+}
+html[data-env='dark'] .glass::after {
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, calc(var(--g-spec-top) * 0.5)) 0%,
+    rgba(255, 255, 255, calc(var(--g-spec-top) * 0.18)) 16%,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(255, 255, 255, 0) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* 光学实验室的独立开关（作用域限光学舞台） */
+.stage-optical[data-opt-fresnel='off'] .opt-specimen { --fresnel: 0; }
+.stage-optical[data-opt-depth='off']  .opt-specimen { --shadow-outer: 0 0 0 rgba(0, 0, 0, 0); }
+.stage-optical[data-opt-spec='off']   .opt-specimen .g-spec { display: none; }
+.stage-optical[data-opt-spec='off']   .opt-specimen .g-arc  { display: none; }
+
+/* ---------- 6. 全局控制台 ---------- */
+.lab-toolbar {
+  position: sticky;
+  top: 10px;
+  z-index: 100;
+  --radius: var(--g-r-pill);
+  margin: 10px auto 0;
+  width: min(1240px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.2px; }
+.brand-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: conic-gradient(from 210deg, #818cf8, #22d3ee, #e879f9, #818cf8);
+  box-shadow: 0 0 12px rgba(129, 140, 248, 0.8);
+}
+.brand-sub { font-size: 12px; font-weight: 500; color: var(--muted); }
+
+.toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.toolbar-label { font-size: 12px; color: var(--muted); }
+
+.fps-meter {
+  margin-left: auto;
+  display: flex; align-items: baseline; gap: 4px;
+  font-size: 12px; color: var(--muted);
+  padding: 6px 12px;
+  border-radius: var(--g-r-pill);
+  background: var(--chrome-card);
+  border: 1px solid var(--chrome-border);
+}
+.fps-meter strong { font-size: 16px; color: var(--page-text); font-variant-numeric: tabular-nums; }
+
+/* ---------- 7. 通用控件 ---------- */
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--g-r-pill); background: var(--chrome-card); border: 1px solid var(--chrome-border); }
+.seg-block { display: flex; width: 100%; }
+.seg-block .seg-btn { flex: 1; }
+
+.seg-btn {
+  padding: 7px 14px;
+  border-radius: var(--g-r-pill);
+  font-size: 13px;
+  color: var(--page-text);
+  opacity: 0.72;
+  transition: background 180ms var(--g-ease-std), opacity 180ms var(--g-ease-std), transform 120ms var(--g-ease-std);
+}
+.seg-btn:hover { opacity: 1; }
+.seg-btn:active { transform: scale(0.95); }
+.seg-btn[aria-pressed='true'] { background: var(--accent); color: #fff; opacity: 1; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35); }
+.seg-wide { width: 100%; text-align: center; border: 1px dashed var(--chrome-border); }
+
+.control-panel {
+  background: var(--chrome-card);
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--g-r-lg);
+  padding: 20px;
+  box-shadow: var(--g-shadow-1);
+  height: fit-content;
+  position: sticky;
+  top: 76px;
+}
+.control-panel h3 { font-size: 14px; margin-bottom: 14px; color: var(--muted); letter-spacing: 1px; }
+
+.control-row { margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
+.control-label { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.control-label output { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.control-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.control-desc { font-size: 13px; font-weight: 600; display: flex; flex-direction: column; }
+.control-desc small { color: var(--muted); font-weight: 400; font-size: 11px; }
+
+input[type='range'] { width: 100%; accent-color: var(--accent); height: 22px; cursor: pointer; }
+.fixed-sliders { display: flex; gap: 12px; }
+.fixed-sliders label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+
+/* 开关 switch */
+.toggle-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+.toggle-row input[type='range'] { flex: 1; min-width: 110px; }
+.toggle-row output { font-size: 12px; color: var(--muted); min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.switch { position: relative; width: 42px; height: 24px; flex: none; }
+/* Phase 2.6：开关状态色全部变量化。
+   变量定义在 .switch 上而非 .track 上——旧实现把深色 OFF 规则写在 :checked 规则之后
+   且特异性同为 (0,3,1)，深色下勾选态蓝色被灰轨道覆盖，ON/OFF 只剩滑块位置差。
+   ON 色采用任务书参考蓝 #1677FF（状态色独立于主题 accent，语义同 iOS 开关绿）；
+   深色环境提亮为 #2E8BFF 以在暗底上保持饱和辨识。 */
+.switch {
+  --sw-track-off: rgba(15, 23, 42, 0.18);
+  --sw-track-line: rgba(15, 23, 42, 0.06);
+  --sw-knob-off: #fff;
+  --sw-knob-off-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  --sw-on: #1677ff;
+  --sw-knob-shadow-on: 0 1px 4px rgba(0, 40, 100, 0.35);
+}
+html[data-env='dark'] .switch {
+  --sw-track-off: rgba(255, 255, 255, 0.14);
+  --sw-track-line: rgba(255, 255, 255, 0.18);
+  --sw-knob-off: #d3d9e3;
+  --sw-knob-off-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  --sw-on: #2e8bff;
+}
+.switch input {
+  position: absolute; inset: -6px; margin: 0; cursor: pointer;
+  opacity: 0;
+  /* 热区外扩至 54×36（视觉不变），满足移动端最小触控尺寸；焦点 ring 由 :focus-visible 画在 track 上 */
+}
+.switch .track {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: var(--sw-track-off);
+  box-shadow: inset 0 0 0 1px var(--sw-track-line);
+  transition: background 200ms var(--g-ease-std), box-shadow 200ms var(--g-ease-std);
+}
+.switch .track::after {
+  content: '';
+  position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--sw-knob-off);
+  box-shadow: var(--sw-knob-off-shadow);
+  transition:
+    transform 220ms var(--g-ease-spring),
+    background 200ms var(--g-ease-std),
+    box-shadow 200ms var(--g-ease-std);
+}
+.switch input:checked + .track { background: var(--sw-on); box-shadow: none; }
+.switch input:checked + .track::after {
+  background: #fff;
+  box-shadow: var(--sw-knob-shadow-on);
+  transform: translateX(18px);
+}
+.switch input:disabled { cursor: not-allowed; }
+.switch input:disabled + .track { opacity: 0.45; }
+/* 键盘焦点：input 视觉隐藏，ring 画在 track 上 */
+.switch input:focus-visible + .track {
+  outline: 2px solid var(--sw-on);
+  outline-offset: 2px;
+}
+
+/* ---------- 8. 页面骨架 ---------- */
+.lab-main { max-width: 1280px; margin: 0 auto; padding: 40px 16px 80px; }
+
+.lab-section { margin-bottom: 84px; }
+.section-head { margin-bottom: 22px; max-width: 860px; }
+.section-head h2 { font-size: 26px; letter-spacing: 0.3px; margin-bottom: 10px; }
+.section-head h2 span { color: var(--muted); font-weight: 600; font-size: 20px; }
+.section-head p { font-size: 14px; line-height: 1.8; color: var(--muted); }
+
+.badge-core {
+  font-style: normal; font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(79, 70, 229, 0.14); color: var(--accent);
+  vertical-align: 4px; letter-spacing: 1px;
+}
+
+.lab-grid { display: grid; grid-template-columns: 320px 1fr; gap: 22px; align-items: start; }
+
+/* ---------- 9. 舞台与背景系统（六种背景全局切换） ---------- */
+.stage {
+  position: relative;
+  border-radius: var(--g-r-xl);
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--chrome-border);
+}
+.stage-inner { position: relative; z-index: 2; padding: 30px; height: 100%; display: flex; flex-direction: column; gap: 20px; }
+
+.bg-layer { position: absolute; inset: 0; z-index: 0; transition: background 400ms var(--g-ease-std); }
+
+/* ① 纯黑 ② 纯白 */
+body[data-bg='black'] .bg-layer { background: #000; }
+body[data-bg='white'] .bg-layer { background: #fff; }
+
+/* ③ 高饱和渐变 */
+body[data-bg='gradient'] .bg-layer {
+  background: linear-gradient(130deg, #ff3d81 0%, #ff9d3c 28%, #ffd23c 48%, #2fd4a7 70%, #3b82f6 88%, #8b5cf6 100%);
+}
+
+/* ⑤ 动态光斑：transform 驱动（合成器线程），绝不动画 filter/background-position */
+.bg-layer .blob { display: none; position: absolute; border-radius: 50%; filter: blur(52px); will-change: transform; }
+body[data-bg='blobs'] .bg-layer { background: #10131c; }
+body[data-bg='blobs'] .bg-layer .blob { display: block; opacity: 0.62; }
+.blob.b1 { width: 46vmax; height: 46vmax; left: -12%; top: -18%; background: #6366f1; animation: blob1 22s ease-in-out infinite alternate; }
+.blob.b2 { width: 38vmax; height: 38vmax; right: -10%; top: 8%; background: #06b6d4; animation: blob2 18s ease-in-out infinite alternate; }
+.blob.b3 { width: 42vmax; height: 42vmax; left: 16%; bottom: -24%; background: #d946ef; animation: blob3 26s ease-in-out infinite alternate; }
+.blob.b4 { width: 26vmax; height: 26vmax; right: 18%; bottom: -6%; background: #f59e0b; opacity: 0.4; animation: blob4 19s ease-in-out infinite alternate; }
+
+@keyframes blob1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9vw, 7vh, 0) scale(1.18); } }
+@keyframes blob2 { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-8vw, 10vh, 0) scale(0.92); } }
+@keyframes blob3 { from { transform: translate3d(0, 0, 0) scale(0.95); } to { transform: translate3d(10vw, -8vh, 0) scale(1.15); } }
+@keyframes blob4 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-12vw, -6vh, 0); } }
+
+/* ⑥ 网格 + 电路高频细节（SVG 平铺，静态纹理） */
+body[data-bg='circuit'] .bg-layer {
+  background-color: #eef2f7;
+  background-image:
+    radial-gradient(circle at 14px 14px, rgba(71, 85, 105, 0.35) 1.6px, transparent 2.6px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='.34' stroke-width='1.4'%3E%3Cpath d='M0 28h44l18 18v40'/%3E%3Cpath d='M140 12h-52l-14 14v30h-30'/%3E%3Cpath d='M96 140v-44l16-16h28'/%3E%3Cpath d='M20 140v-26l20-20'/%3E%3Cpath d='M0 96h30l14-14'/%3E%3C/g%3E%3Cg fill='%23389bd8' fill-opacity='.55'%3E%3Ccircle cx='44' cy='28' r='3.2'/%3E%3Ccircle cx='110' cy='12' r='3.2'/%3E%3Ccircle cx='96' cy='140' r='3.2'/%3E%3Ccircle cx='20' cy='140' r='3.2'/%3E%3Ccircle cx='30' cy='96' r='3.2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 28px 28px, 140px 140px;
+}
+html[data-env='dark'] body[data-bg='circuit'] .bg-layer { background-color: #0d1117; background-image: radial-gradient(circle at 14px 14px, rgba(148, 163, 184, 0.3) 1.6px, transparent 2.6px), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='none' stroke='%233b4a5e' stroke-opacity='.6' stroke-width='1.4'%3E%3Cpath d='M0 28h44l18 18v40'/%3E%3Cpath d='M140 12h-52l-14 14v30h-30'/%3E%3Cpath d='M96 140v-44l16-16h28'/%3E%3Cpath d='M20 140v-26l20-20'/%3E%3Cpath d='M0 96h30l14-14'/%3E%3C/g%3E%3Cg fill='%2338bdf8' fill-opacity='.5'%3E%3Ccircle cx='44' cy='28' r='3.2'/%3E%3Ccircle cx='110' cy='12' r='3.2'/%3E%3Ccircle cx='96' cy='140' r='3.2'/%3E%3Ccircle cx='20' cy='140' r='3.2'/%3E%3Ccircle cx='30' cy='96' r='3.2'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* ④ 复杂图片背景：JS 程序化生成后写入 --photo（无网络依赖） */
+body[data-bg='image'] .bg-layer { background-image: var(--photo, none); background-size: cover; background-position: center; }
+
+/* 背景映射演示：滑动色带穿过玻璃背后 */
+.bg-slide {
+  position: absolute; left: 0; right: 0; top: 50%; height: 130px;
+  transform: translateY(-50%);
+  overflow: hidden; z-index: 1;
+  display: flex;
+}
+.bg-slide i {
+  flex: none; width: 55%; height: 100%;
+  animation: slide-band 9s linear infinite;
+  will-change: transform;
+}
+.bg-slide i:nth-child(1) { background: linear-gradient(90deg, #ff3d81, #ff9d3c); animation-delay: 0s; }
+.bg-slide i:nth-child(2) { background: linear-gradient(90deg, #22d3ee, #8b5cf6); animation-delay: -3s; }
+.bg-slide i:nth-child(3) { background: linear-gradient(90deg, #2fd4a7, #facc15); animation-delay: -6s; }
+@keyframes slide-band {
+  from { transform: translate3d(110%, 0, 0); }
+  to   { transform: translate3d(-160%, 0, 0); }
+}
+.stage-optical[data-opt-mapping='off'] .bg-slide { display: none; }
+
+/* ---------- 10. A · Material Lab ---------- */
+.mat-samples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.mat-sample { padding: 20px; min-height: 130px; --radius: var(--g-r-md); }
+.mat-sample strong { font-size: 15px; display: block; margin-bottom: 8px; }
+.mat-sample p { font-size: 12px; line-height: 1.7; opacity: 0.85; }
+
+.mat-custom { padding: 26px 28px; --radius: var(--g-r-lg); min-height: 150px; }
+.mat-custom strong { font-size: 17px; display: block; margin-bottom: 10px; }
+.mat-custom p { font-size: 14px; line-height: 1.8; max-width: 560px; }
+.mat-chip {
+  position: absolute; top: 14px; right: 14px;
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(79, 70, 229, 0.85); color: #fff;
+}
+
+/* ---------- 11. B · Optical Lab ---------- */
+.stage-optical { min-height: 480px; }
+.opt-specimen { --radius: var(--g-r-lg); padding: 26px 30px; max-width: 620px; }
+.opt-specimen h3 { font-size: 19px; margin-bottom: 12px; }
+.opt-specimen p { font-size: 14px; line-height: 1.8; margin-bottom: 18px; }
+
+.pill-btn {
+  --radius: var(--g-r-pill);
+  --mat-blur: var(--g-blur-1);
+  padding: 10px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-block;
+  color: var(--page-text);
+  box-shadow: var(--g-shadow-1);
+  transition: transform 220ms var(--g-ease-spring), box-shadow 220ms var(--g-ease-std), --tint-a 300ms var(--g-ease-std);
+}
+.pill-btn:hover { transform: translateY(-2px); }
+.pill-btn:active { transform: scale(0.94); }
+
+.stage-caption { font-size: 12px; color: var(--muted); margin-top: auto; }
+
+/* ---------- 12. C · Interaction Lab ---------- */
+.inter-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: stretch; }
+
+.chip {
+  --radius: var(--g-r-pill);
+  --mat-blur: var(--g-blur-1);
+  padding: 9px 18px; font-size: 13px; font-weight: 600;
+  border-radius: var(--g-r-pill);
+}
+
+.press-card { --radius: var(--g-r-md); padding: 20px 22px; flex: 1; min-width: 240px; cursor: pointer; user-select: none; }
+.press-card strong { display: block; margin-bottom: 8px; font-size: 15px; }
+.press-card p { font-size: 13px; line-height: 1.7; opacity: 0.85; }
+
+/* 涟漪 */
+.ripple {
+  position: absolute;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 55%, transparent 70%);
+  pointer-events: none;
+  z-index: 3;
+  animation: ripple-out 520ms var(--g-ease-std) forwards;
+}
+@keyframes ripple-out {
+  from { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
+  to   { opacity: 0;   transform: translate(-50%, -50%) scale(24); }
+}
+
+/* 按压物理（与磁吸 transform 组合：磁吸写 --mag-x/y，按压写 --press） */
+.magnetic { transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(var(--press, 1)); will-change: transform; }
+.magnetic.pressed { --press: 0.94; transition: transform 90ms var(--g-ease-std); }
+.magnetic:not(.pressed) { transition: transform 220ms var(--g-ease-spring); }
+
+/* ---------- 13. D · Navigation Lab ---------- */
+.nav-playground {
+  height: 500px;
+  overflow-y: auto;
+  position: relative; /* .nav-page offsetTop 的基准 */
+  border-radius: var(--g-r-xl);
+  border: 1px solid var(--chrome-border);
+  background: var(--chrome-card);
+  scrollbar-width: thin;
+  outline-offset: -2px;
+}
+
+.nav-anchor {
+  position: sticky; top: 14px; z-index: 10;
+  display: flex; justify-content: center;
+  pointer-events: none;
+}
+
+/* 包裹层：菜单作为胶囊的兄弟节点（不被胶囊 overflow 裁剪），宽度随胶囊收缩对齐 */
+.nav-wrap { position: relative; display: flex; pointer-events: auto; }
+.nav-wrap .nav-capsule { flex: none; }
+
+.nav-capsule {
+  pointer-events: auto;
+  --radius: var(--nav-r-c); /* Phase 2.5：容器圆角与 pill 分离，data-navshape 切换 */
+  --mat-blur: var(--g-blur-3);
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  box-shadow: var(--g-shadow-2);
+}
+
+/* 收缩态：tint 升档 + 阴影加深（padding 走导航例外条款，非每帧） */
+.nav-capsule.nav-condensed {
+  --tint-a: 0.4;
+  --mat-blur: var(--g-blur-3);
+  padding: 5px 10px;
+  box-shadow: var(--g-shadow-3);
+}
+html[data-env='dark'] .nav-capsule.nav-condensed { --tint-a: 0.6; }
+
+.nav-brand {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 800; color: #fff;
+  background: conic-gradient(from 210deg, #818cf8, #22d3ee, #e879f9, #818cf8);
+  flex: none;
+}
+
+.nav-links { position: relative; display: flex; }
+.nav-indicator {
+  position: absolute; top: 4px; bottom: 4px; left: 0;
+  width: 0;
+  border-radius: var(--nav-r-p); /* Phase 2.5：选中 pill 圆角独立于容器 */
+  background: var(--nav-pill-bg, rgba(15, 23, 42, 0.88));
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.28);
+  transition: transform 300ms var(--g-ease-spring), width 300ms var(--g-ease-spring);
+  will-change: transform, width;
+}
+html[data-env='dark'] .nav-indicator { --nav-pill-bg: rgba(255, 255, 255, 0.92); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+
+.nav-link {
+  position: relative; z-index: 1;
+  padding: 8px 16px;
+  border-radius: var(--nav-r-p);
+  font-size: 14px; font-weight: 600;
+  opacity: 0.8;
+  transition: color 200ms var(--g-ease-std), opacity 200ms var(--g-ease-std);
+  white-space: nowrap;
+}
+.nav-link:hover { opacity: 1; }
+.nav-link.is-active { opacity: 1; color: var(--nav-pill-fg, #fff); }
+html[data-env='dark'] .nav-link.is-active { --nav-pill-fg: #0f172a; }
+
+/* 下拉：与导航共享材质，transform-origin 顶部，逐项 stagger（兄弟节点定位） */
+.nav-menu {
+  --radius: var(--g-r-lg);
+  --mat-blur: var(--g-blur-3);
+  --tint-a: 0.5;
+  position: absolute; top: calc(100% + 10px); right: 0;
+  min-width: 230px;
+  padding: 8px;
+  display: flex; flex-direction: column; gap: 2px;
+  transform-origin: top right;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.95);
+  pointer-events: none;
+  transition: opacity 220ms var(--g-ease-exit), transform 220ms var(--g-ease-exit);
+  box-shadow: var(--g-shadow-3);
+}
+html[data-env='dark'] .nav-menu { --tint-a: 0.68; }
+.nav-drop.open .nav-menu,
+.nav-wrap.open .nav-menu {
+  opacity: 1; transform: none; pointer-events: auto;
+  transition: opacity 260ms var(--g-ease-std), transform 260ms var(--g-ease-spring);
+}
+.nav-menu button {
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: var(--g-r-sm);
+  font-size: 13px; font-weight: 500;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 200ms var(--g-ease-std), transform 200ms var(--g-ease-std), background 160ms;
+  transition-delay: 0ms;
+}
+.nav-wrap.open .nav-menu button,
+.nav-drop.open .nav-menu button {
+  opacity: 1; transform: none;
+  transition-delay: calc(60ms + var(--i, 0) * 60ms);
+}
+.nav-menu button:hover { background: rgba(15, 23, 42, 0.08); }
+html[data-env='dark'] .nav-menu button:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* 滚动页面（四个不同背景的区块，检验玻璃穿越时的背景映射） */
+.nav-page { height: 620px; padding: 90px 44px; color: #fff; }
+.nav-page h3 { font-size: 24px; margin-bottom: 12px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.25); }
+.nav-page p { font-size: 14px; opacity: 0.92; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.25); max-width: 480px; }
+.np1 { background: linear-gradient(180deg, #f8fafc, #dbe4f0); color: #0f172a; }
+.np1 h3, .np1 p { text-shadow: none; }
+.np2 { background: linear-gradient(160deg, #ff3d81, #ff9d3c 60%, #ffd23c); }
+.np3 { background: linear-gradient(180deg, #0f172a, #1e293b 70%, #334155); }
+.np4 { background: linear-gradient(150deg, #2fd4a7, #3b82f6 70%, #8b5cf6); }
+
+.nav-lab-actions { margin-top: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+/* ---------- 14. GlassDock（Phase 2.5：安全区 + 比例修正） ---------- */
+.glass-dock {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  left: 50%; transform: translateX(-50%); z-index: 200;
+}
+.dock-pill {
+  --radius: var(--dock-r); /* Phase 2.5：不再全胶囊，随 navshape 方案联动 */
+  --mat-blur: var(--g-blur-1);
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px;
+  box-shadow: var(--g-shadow-3);
+}
+.dock-item {
+  width: 44px; height: 44px;   /* ≥44px 触摸目标（iOS HIG） */
+  border-radius: 13px;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--page-text);
+  transition: transform 200ms var(--g-ease-spring), background 180ms var(--g-ease-std);
+  will-change: transform;
+}
+.dock-item svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dock-item:active { transform: scale(0.9); }
+.dock-main { background: var(--accent); border-color: transparent; color: #fff; }
+
+/* ---------- 15. E · Motion Lab ---------- */
+.motion-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.stage-motion { min-height: 400px; }
+
+.m-title { font-size: 24px; letter-spacing: 0.5px; }
+
+/* 入场编排：class 驱动的 animation（重播 = 移除再添加 .is-live） */
+.motion-seq [data-motion='clip'] { clip-path: inset(0 0 100% 0); }
+.motion-seq.is-live [data-motion='clip'] {
+  animation: clip-in 420ms var(--g-ease-std) 260ms forwards;
+}
+@keyframes clip-in { to { clip-path: inset(0 0 -12% 0); } }
+
+.motion-seq [data-motion='glass'] { opacity: 0; transform: translateY(14px) scale(0.97); --tint-a: 0.55; }
+.motion-seq.is-live [data-motion='glass'] {
+  animation: glass-optical-in 520ms var(--g-ease-std) calc(560ms + var(--i, 0) * 70ms) forwards;
+}
+@keyframes glass-optical-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); --tint-a: 0.55; }
+  60%  { opacity: 1; }
+  to   { opacity: 1; transform: none; --tint-a: var(--g-tint-regular); }
+}
+
+.motion-seq [data-motion='btn'] { opacity: 0; transform: scale(0.92); }
+.motion-seq.is-live [data-motion='btn'] {
+  animation: btn-in 280ms var(--g-ease-spring) calc(420ms + var(--i, 0) * 70ms) forwards;
+}
+/* 镜面光一次性闪现（D-4 光学入场的一部分） */
+.motion-seq.is-live [data-motion='btn'] .g-spec {
+  animation: spec-flash 640ms var(--g-ease-std) calc(480ms + var(--i, 0) * 70ms);
+}
+@keyframes btn-in { to { opacity: 1; transform: none; } }
+@keyframes spec-flash {
+  0% { opacity: 0; }
+  45% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+
+.m-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.m-card { padding: 20px; min-height: 120px; --radius: var(--g-r-md); }
+.m-card strong { display: block; margin-bottom: 8px; font-size: 14px; }
+.m-card p { font-size: 12px; line-height: 1.7; opacity: 0.85; }
+.m-actions { display: flex; gap: 14px; }
+
+.float-card { animation: float-y 6s ease-in-out infinite alternate; }
+@keyframes float-y { from { translate: 0 0; } to { translate: 0 -7px; } }
+
+/* Reveal 试验容器 */
+.motion-dual { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; margin-top: 22px; align-items: stretch; }
+.reveal-playground {
+  height: 320px; overflow-y: auto;
+  border-radius: var(--g-r-lg);
+  border: 1px solid var(--chrome-border);
+  background: var(--chrome-card);
+  padding: 20px;
+  scrollbar-width: thin;
+}
+.reveal-hint { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+.reveal-tiles { display: flex; flex-direction: column; gap: 14px; padding-bottom: 160px; }
+.tile {
+  min-height: 74px;
+  border-radius: var(--g-r-md);
+  display: grid; place-items: center;
+  font-weight: 600; font-size: 14px;
+  background: rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--chrome-border);
+  opacity: 0;
+  transform: translateY(18px);
+}
+html[data-env='dark'] .tile { background: rgba(255, 255, 255, 0.08); }
+.tile-glass {
+  /* 玻璃 tile：重新声明玻璃背景（.tile 的实色背景在源码顺序上靠后会覆盖 .glass） */
+  background: rgb(255 255 255 / var(--tint-a));
+  font-weight: 600;
+  --radius: var(--g-r-md);
+}
+html[data-env='dark'] .tile-glass { background: rgb(22 25 33 / calc(var(--tint-a) + 0.2)); }
+.tile.in-view {
+  opacity: 1; transform: none;
+  transition: opacity 480ms var(--g-ease-std) calc(var(--i, 0) * 70ms), transform 480ms var(--g-ease-std) calc(var(--i, 0) * 70ms);
+}
+
+.stage-blobs { min-height: 320px; }
+.stage-blobs .bg-layer { background: #10131c; } /* 专属光斑舞台：不受全局背景切换影响 */
+.stage-blobs .stage-inner strong { font-size: 16px; margin-bottom: 8px; }
+.stage-blobs .stage-inner p { font-size: 12.5px; line-height: 1.8; opacity: 0.85; }
+.stage-blobs .bg-layer .blob { display: block; opacity: 0.5; }
+
+/* ---------- 16. 光标光晕（B-1） ---------- */
+.cursor-glow {
+  position: fixed; left: 0; top: 0;
+  width: 340px; height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.55) 0%, rgba(34, 211, 238, 0.22) 45%, transparent 70%);
+  filter: blur(40px);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 90;
+  will-change: transform, opacity;
+}
+
+/* ---------- 17. Footer / 能力自检 ---------- */
+.lab-footer {
+  max-width: 1280px; margin: 0 auto; padding: 0 16px 60px;
+  font-size: 13px; color: var(--muted);
+}
+.lab-footer strong { color: var(--page-text); display: block; margin-bottom: 10px; font-size: 14px; }
+.lab-footer ul { list-style: none; display: grid; gap: 6px; }
+.lab-footer li::before { content: '·'; margin-right: 8px; color: var(--accent); font-weight: 700; }
+.footer-note { margin-top: 14px; line-height: 1.7; }
+
+/* ---------- 18. 降级：no-glass（不支持 backdrop-filter） ---------- */
+html.no-glass .glass {
+  background: var(--chrome-card);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- 19. 动画开关 + prefers-reduced-motion ---------- */
+body.motion-off .blob,
+body.motion-off .bg-slide i,
+body.motion-off .float-card { animation: none !important; }
+body.motion-off .motion-seq [data-motion] {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+  --tint-a: var(--g-tint-regular);
+}
+body.motion-off .motion-seq.is-live [data-motion='clip'] { clip-path: none; }
+body.motion-off .tile { opacity: 1; transform: none; transition: none; }
+body.motion-off .cursor-glow { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .switch .track, .switch .track::after { transition: none; }
+  .blob, .bg-slide i, .float-card, .ripple { animation: none !important; }
+  .motion-seq [data-motion] { animation: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important; --tint-a: var(--g-tint-regular); }
+  .motion-seq.is-live [data-motion='clip'] { clip-path: none; }
+  .tile { opacity: 1; transform: none; transition: none; }
+  .cursor-glow { display: none; }
+  .g-spec, .g-arc { transition: none; }
+  .nav-indicator, .nav-menu, .nav-menu button, .dock-item { transition-duration: 1ms !important; }
+  .glass, .pill-btn { transition-duration: 1ms !important; }
+}
+
+/* 触屏 / 小屏降档（MOTION_SPEC 第 6 节） */
+@media (pointer: coarse) {
+  .g-spec { --g-spec-size: 130px; }
+  .cursor-glow { display: none; }
+  .magnetic { transform: none !important; }
+}
+
+/* ---------- 20. 响应式 ---------- */
+@media (max-width: 980px) {
+  .lab-grid { grid-template-columns: 1fr; }
+  .control-panel { position: static; }
+  .mat-samples { grid-template-columns: 1fr 1fr; }
+  .m-cards { grid-template-columns: 1fr; }
+  .motion-dual { grid-template-columns: 1fr; }
+  .lab-toolbar { gap: 10px; }
+  /* Phase 2.5：窄屏下工具栏换行变高，胶囊圆角会使它呈椭圆 → 改用固定大圆角 */
+  .lab-toolbar { --radius: var(--g-r-xl); }
+  .fps-meter { margin-left: 0; }
+  .nav-page { height: 520px; padding: 70px 26px; }
+  .stage-inner { padding: 20px; }
+  /* 移动端玻璃降档：blur ≤12px、饱和 1.4（TECHNICAL_PLAN 第 5 节） */
+  .glass { --mat-blur: 12px; --sat: 1.4; }
+  .stage { min-height: 340px; }
+}

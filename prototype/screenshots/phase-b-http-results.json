@@ -1,0 +1,185 @@
+{
+  "chromium": {
+    "N1_正常初始化": {
+      "判定": "PASS",
+      "sdfReady": "1",
+      "sdfState": "active",
+      "sdfReason": null,
+      "cls": "site-header glassy svg-refraction",
+      "backdrop": "url(\"#sdf-lens\") saturate(1.6)",
+      "filterCount": 1,
+      "sdfLensExists": true,
+      "feImgHrefLen": 24322,
+      "feDispScale": "20",
+      "navTop": 14,
+      "navCenteredDelta": "0.0"
+    },
+    "N2_幂等守卫": {
+      "判定": "PASS",
+      "filterCount": 1,
+      "sdfState": "active"
+    },
+    "N3_resize重建": {
+      "判定": "PASS",
+      "注": "max-content 导航 1100px 下宽度不变 → href 不变（不重建）且折射保持",
+      "sdfReady": "1",
+      "sdfState": "active",
+      "sdfReason": null,
+      "cls": "site-header glassy svg-refraction",
+      "backdrop": "url(\"#sdf-lens\") saturate(1.6)",
+      "filterCount": 1,
+      "sdfLensExists": true,
+      "feImgHrefLen": 24322,
+      "feDispScale": "20",
+      "navTop": 14,
+      "navCenteredDelta": "0.0"
+    },
+    "N4_主题与刷新": {
+      "判定": "PASS",
+      "切换3次后": {
+        "state": "active",
+        "filterCount": 1
+      },
+      "刷新后": {
+        "state": "active",
+        "filterCount": 1,
+        "cls": "site-header glassy svg-refraction"
+      }
+    },
+    "F1_生成失败": {
+      "判定": "PASS",
+      "sdfReady": "1",
+      "sdfState": "degraded",
+      "sdfReason": "rebuild:map-gen-invalid(len=5)",
+      "cls": "site-header glassy",
+      "backdrop": "blur(16px) saturate(1.6)",
+      "filterCount": 1,
+      "sdfLensExists": true,
+      "feImgHrefLen": 0,
+      "feDispScale": "20",
+      "navTop": 14,
+      "navCenteredDelta": "0.0"
+    },
+    "F3_降级后功能": {
+      "判定": "PASS",
+      "点击滚动": true,
+      "hash": "#projects",
+      "blurOnly": true,
+      "resize后state": "degraded",
+      "resize后类": "site-header glassy"
+    },
+    "F2_解码失败": {
+      "判定": "PASS",
+      "sdfReady": "1",
+      "sdfState": "degraded",
+      "sdfReason": "map-decode-error",
+      "cls": "site-header glassy",
+      "backdrop": "blur(16px) saturate(1.6)",
+      "filterCount": 1,
+      "sdfLensExists": true,
+      "feImgHrefLen": 502,
+      "feDispScale": "20",
+      "navTop": 14,
+      "navCenteredDelta": "0.0"
+    },
+    "F5_移动端": {
+      "判定": "PASS",
+      "注": "filter 载体节点惰性待命（空节点无运行成本），折射未启用：不生成/不解码位移图、不挂类",
+      "cls": "site-header glassy",
+      "state": "suspended",
+      "backdrop": "blur(12px) saturate(1.6)"
+    },
+    "F5b_coarse触屏": {
+      "判定": "PASS",
+      "cls": "site-header glassy",
+      "state": "suspended",
+      "backdrop": "blur(12px) saturate(1.6)"
+    }
+  },
+  "firefox": {
+    "F4_不初始化": {
+      "判定": "PASS",
+      "sdfReady": null,
+      "sdfState": null,
+      "sdfReason": null,
+      "cls": "site-header glassy",
+      "backdrop": "blur(16px) saturate(1.6)",
+      "filterCount": 0,
+      "sdfLensExists": false,
+      "feImgHrefLen": 0,
+      "feDispScale": null,
+      "navTop": 14,
+      "navCenteredDelta": "0.0"
+    },
+    "主题点击": {
+      "判定": "PASS",
+      "darkAfterClick": true
+    }
+  },
+  "b2": {
+    "视口": {
+      "320px": {
+        "判定": "PASS",
+        "statusVsToggle": "125×0",
+        "statusVsAvatar": "125×0",
+        "toggleVsAvatar": "140×0",
+        "横向溢出": false,
+        "statusPos": "static"
+      },
+      "360px": {
+        "判定": "PASS",
+        "statusVsToggle": "125×0",
+        "statusVsAvatar": "125×0",
+        "toggleVsAvatar": "140×0",
+        "横向溢出": false,
+        "statusPos": "static"
+      },
+      "390px": {
+        "判定": "PASS",
+        "statusVsToggle": "125×0",
+        "statusVsAvatar": "125×0",
+        "toggleVsAvatar": "140×0",
+        "横向溢出": false,
+        "statusPos": "static"
+      },
+      "430px": {
+        "判定": "PASS",
+        "statusVsToggle": "125×0",
+        "statusVsAvatar": "125×0",
+        "toggleVsAvatar": "140×0",
+        "横向溢出": false,
+        "statusPos": "static"
+      }
+    },
+    "桌面1440": {
+      "判定": "PASS",
+      "statusPos": "absolute",
+      "骑跨右下": true,
+      "statusVsToggle": "0×24.703125",
+      "横向溢出": false
+    }
+  },
+  "regression": {
+    "主题持久化": {
+      "判定": "PASS",
+      "dark": true,
+      "saved": "dark",
+      "state": "active",
+      "cls": "site-header glassy svg-refraction"
+    }
+  },
+  "控制台错误与警告": [
+    "[console.error] Failed to load resource: the server responded with a status of 403 ()",
+    "[console.error] Failed to load resource: the server responded with a status of 403 ()",
+    "[console.error] Failed to load resource: the server responded with a status of 403 ()",
+    "[console.error] Failed to load resource: the server responded with a status of 403 ()",
+    "[R pageerror] Failed to load resource: the server responded with a status of 403 ()",
+    "[R pageerror] Failed to load resource: the server responded with a status of 403 ()",
+    "[R pageerror] Failed to load resource: the server responded with a status of 403 ()",
+    "[R pageerror] Failed to load resource: the server responded with a status of 403 ()"
+  ],
+  "汇总": {
+    "PASS": 17,
+    "FAIL": 0
+  }
+}

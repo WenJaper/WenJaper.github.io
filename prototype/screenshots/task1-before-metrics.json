@@ -1,0 +1,71 @@
+{
+  "prefix": "task1-before",
+  "console": [
+    "error: Failed to load resource: the server responded with a status of 403 ()",
+    "error: Failed to load resource: the server responded with a status of 403 ()"
+  ],
+  "checks": {
+    "heroSection": 761,
+    "heroGrid": {
+      "x": 160,
+      "y": 132,
+      "w": 1120,
+      "h": 426
+    },
+    "heroCopy": {
+      "x": 160,
+      "y": 144,
+      "w": 575,
+      "h": 402
+    },
+    "heroVisual": {
+      "x": 791,
+      "y": 132,
+      "w": 489,
+      "h": 426
+    },
+    "statusCard": {
+      "x": 1145,
+      "y": 491,
+      "w": 125,
+      "h": 46
+    },
+    "themeControl": {
+      "x": 965,
+      "y": 512,
+      "w": 140,
+      "h": 46
+    },
+    "avatar": {
+      "x": 855,
+      "y": 131,
+      "w": 360,
+      "h": 360
+    },
+    "hOverflow": 0,
+    "navRefraction": {
+      "cls": "site-header glassy svg-refraction",
+      "hrefLen": 24322,
+      "state": "active"
+    },
+    "darkAfterToggle": true,
+    "lightRestored": true,
+    "navScrollY": 1621,
+    "mobile": {
+      "320": {
+        "hOverflow": 0,
+        "statusVsToggle": 0,
+        "statusVsAvatar": 0,
+        "toggleVsAvatar": 0,
+        "toggleVisible": true
+      },
+      "390": {
+        "hOverflow": 0,
+        "statusVsToggle": 0,
+        "statusVsAvatar": 0,
+        "toggleVsAvatar": 0,
+        "toggleVisible": true
+      }
+    }
+  }
+}

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-env="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liquid Glass Lab · WenJasper Prototype</title>
+  <meta name="description" content="第二阶段独立视觉实验室：Liquid Glass 材质/光学/交互/导航/动效验证。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body data-bg="blobs">
+
+  <!-- SVG 滤镜定义容器：折射滤镜由 lab.js 按元素尺寸动态生成 -->
+  <svg class="defs-svg" aria-hidden="true" focusable="false"></svg>
+
+  <!-- 全局光标光晕（B-1，跟随指针，soft-light） -->
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <!-- ===================== 全局控制台 ===================== -->
+  <header class="lab-toolbar glass" data-material="regular" data-spec>
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">Liquid Glass Lab</span>
+      <span class="brand-sub">Phase 2.5 · 光学返工</span>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="toolbar-label" id="bgLabel">背景</span>
+      <div class="seg" role="group" aria-labelledby="bgLabel">
+        <button class="seg-btn" data-bg-choice="black">纯黑</button>
+        <button class="seg-btn" data-bg-choice="white">纯白</button>
+        <button class="seg-btn" data-bg-choice="gradient">渐变</button>
+        <button class="seg-btn" data-bg-choice="image">图片</button>
+        <button class="seg-btn" data-bg-choice="blobs">光斑</button>
+        <button class="seg-btn" data-bg-choice="circuit">电路</button>
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="toolbar-label" id="gmLabel">材质方案</span>
+      <div class="seg" role="group" aria-labelledby="gmLabel" id="glassModeSeg">
+        <button class="seg-btn" data-glass-mode="a" aria-pressed="false">A 极致透明</button>
+        <button class="seg-btn" data-glass-mode="b" aria-pressed="true">B 平衡</button>
+        <button class="seg-btn" data-glass-mode="c" aria-pressed="false">C 强光学</button>
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="toolbar-label" id="nsLabel">导航形态</span>
+      <div class="seg" role="group" aria-labelledby="nsLabel" id="navShapeSeg">
+        <button class="seg-btn" data-nav-shape="a" aria-pressed="false">A 方正</button>
+        <button class="seg-btn" data-nav-shape="b" aria-pressed="true">B 平衡</button>
+        <button class="seg-btn" data-nav-shape="c" aria-pressed="false">C 软胶囊</button>
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <button class="seg-btn" id="envToggle" aria-pressed="false">🌙 深色环境</button>
+      <button class="seg-btn" id="motionToggle" aria-pressed="true">动画 开</button>
+    </div>
+
+    <div class="fps-meter" title="requestAnimationFrame 实时帧率">
+      <strong id="fpsValue">—</strong><span>fps</span>
+    </div>
+  </header>
+
+  <main class="lab-main">
+
+    <!-- ===================== A · Material Lab ===================== -->
+    <section class="lab-section" id="material">
+      <header class="section-head">
+        <h2>A · Material Lab <span>材质实验室</span></h2>
+        <p>三级材质（Clear / Regular / Tinted）与可调参数。三张预设卡共享同一背景供横向对比；右侧滑杆实时驱动「自定义试样」。玻璃按 Apple HIG 只用于控制层，内容卡默认走标准材质。</p>
+      </header>
+
+      <div class="lab-grid">
+        <aside class="control-panel" aria-label="材质控制">
+          <h3>控制器</h3>
+          <div class="control-row">
+            <span class="control-label">材质</span>
+            <div class="seg seg-block" id="matSeg" role="group" aria-label="材质切换">
+              <button class="seg-btn" data-material-choice="clear" aria-pressed="false">Clear</button>
+              <button class="seg-btn" data-material-choice="regular" aria-pressed="true">Regular</button>
+              <button class="seg-btn" data-material-choice="tinted" aria-pressed="false">Tinted</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <label class="control-label" for="matOpacity">透明度 <output id="matOpacityOut">0.22</output></label>
+            <input type="range" id="matOpacity" min="0.02" max="0.8" step="0.01" value="0.22">
+          </div>
+          <div class="control-row">
+            <label class="control-label" for="matBlur">扩散 blur <output id="matBlurOut">12px</output></label>
+            <input type="range" id="matBlur" min="0" max="20" step="1" value="12">
+          </div>
+          <div class="control-row">
+            <label class="control-label" for="matSat">饱和 saturate <output id="matSatOut">1.7</output></label>
+            <input type="range" id="matSat" min="1" max="2.4" step="0.05" value="1.7">
+          </div>
+          <div class="control-row">
+            <button class="seg-btn seg-wide" id="matReset">重置为规范初值</button>
+          </div>
+          <p class="control-note">blur &gt; 16px 会出现可读性劣化（研究结论：人眼无细节增益），仅作极限实验用。</p>
+        </aside>
+
+        <div class="stage stage-material">
+          <div class="bg-layer" aria-hidden="true"></div>
+          <div class="stage-inner">
+            <div class="mat-samples">
+              <div class="glass mat-sample" data-material="clear" data-spec>
+                <strong>Clear</strong>
+                <p>近全透 · 仅悬浮小件<br>tint 8% · blur 8px</p>
+              </div>
+              <div class="glass mat-sample" data-material="regular" data-spec>
+                <strong>Regular</strong>
+                <p>默认档 · 导航/卡片/按钮<br>tint 22% · blur 12px</p>
+              </div>
+              <div class="glass mat-sample" data-material="tinted" data-spec>
+                <strong>Tinted</strong>
+                <p>文字密集 · 可读优先<br>tint 46% · blur 16px</p>
+              </div>
+            </div>
+            <div class="glass mat-custom" id="matCustom" data-spec>
+              <strong>自定义试样 · Custom Specimen</strong>
+              <p>拖动左侧滑杆，本块的 tint 透明度、blur 扩散与 saturate 饱和实时变化。切换环境明暗可观察 iOS 27 的「深色自动降透明」行为。</p>
+              <span class="mat-chip" aria-hidden="true">Live</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== B · Optical Lab ===================== -->
+    <section class="lab-section" id="optical">
+      <header class="section-head">
+        <h2>B · Optical Lab <span>光学实验室</span> <em class="badge-core">重点区域</em></h2>
+        <p>六项光学效果独立开关，逐项对比。真折射 = feImage(SDF 位移图) + feDisplacementMap：中心平整，边缘带【向内压缩】过渡（smoothstep C1 连续 + 角部曲率增益），四边四角连续弯光。折射为 Chromium 专属，其余浏览器自动回退 blur-only 并如实标注。</p>
+      </header>
+
+      <div class="lab-grid">
+        <aside class="control-panel" aria-label="光学控制">
+          <h3>独立开关</h3>
+          <div class="control-row toggle-row">
+            <label class="switch"><input type="checkbox" id="optMapping" checked aria-label="背景映射开关"><span class="track"></span></label>
+            <span class="control-desc">背景映射 <small>滑动色带穿过玻璃背后，观察透色</small></span>
+          </div>
+          <div class="control-row toggle-row">
+            <label class="switch"><input type="checkbox" id="optDiffusion" checked aria-label="背景扩散开关"><span class="track"></span></label>
+            <span class="control-desc">背景扩散 <small>backdrop blur</small></span>
+            <input type="range" id="optDiffusionRange" min="0" max="16" step="1" value="8" aria-label="扩散强度">
+            <output id="optDiffusionOut">8px</output>
+          </div>
+          <div class="control-row toggle-row">
+            <label class="switch"><input type="checkbox" id="optRefract" checked aria-label="边缘折射开关"><span class="track"></span></label>
+            <span class="control-desc">边缘折射 <small>SDF 位移图 · 向内压缩 · Chromium</small></span>
+            <input type="range" id="optRefractStrength" min="0" max="40" step="1" value="10" aria-label="折射强度">
+            <output id="optRefractOut">10px</output>
+          </div>
+          <div class="control-row toggle-row">
+            <label class="switch"><input type="checkbox" id="optSpecular" checked aria-label="镜面高光开关"><span class="track"></span></label>
+            <span class="control-desc">镜面高光 <small>跟随指针 / 触摸</small></span>
+            <input type="range" id="optSpecIntensity" min="0" max="100" step="1" value="55" aria-label="高光强度">
+            <output id="optSpecIntensityOut">55%</output>
+          </div>
+          <div class="control-row">
+            <span class="control-label">高光位置</span>
+            <div class="seg seg-block" id="specMode" role="group" aria-label="高光位置模式">
+              <button class="seg-btn" data-spec-mode="follow" aria-pressed="true">跟随指针</button>
+              <button class="seg-btn" data-spec-mode="fixed" aria-pressed="false">固定</button>
+            </div>
+            <div class="fixed-sliders" id="fixedSpecSliders" hidden>
+              <label for="optSpecX">X <input type="range" id="optSpecX" min="0" max="100" step="1" value="50"></label>
+              <label for="optSpecY">Y <input type="range" id="optSpecY" min="0" max="100" step="1" value="50"></label>
+            </div>
+          </div>
+          <div class="control-row toggle-row">
+            <label class="switch"><input type="checkbox" id="optFresnel" checked aria-label="菲涅尔边缘开关"><span class="track"></span></label>
+            <span class="control-desc">菲涅尔边缘 <small>受光环 + 暗化内缘</small></span>
+          </div>
+          <div class="control-row toggle-row">
+            <label class="switch"><input type="checkbox" id="optDepth" checked aria-label="深度阴影开关"><span class="track"></span></label>
+            <span class="control-desc">深度阴影 <small>多层投影</small></span>
+          </div>
+        </aside>
+
+        <div class="stage stage-optical">
+          <div class="bg-layer" aria-hidden="true"></div>
+          <div class="bg-slide" id="bgSlide" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="stage-inner">
+            <div class="glass opt-specimen" id="optPanel" data-spec>
+              <h3>光学试样 · Optical Specimen</h3>
+              <p>这块玻璃同时挂载六项光学效果。把光标移入并缓慢移动：镜面高光与边缘光环随指针转动；透过玻璃看背景光斑与色带，扩散与折射同时生效。按下「折射胶囊」观察按压时的光学压缩。</p>
+              <button class="glass pill-btn" id="optPillRef" data-spec>折射胶囊</button>
+            </div>
+            <p class="stage-caption" id="opticalCaption">正在初始化能力检测……</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== C · Interaction Lab ===================== -->
+    <section class="lab-section" id="interaction">
+      <header class="section-head">
+        <h2>C · Interaction Lab <span>交互实验室</span></h2>
+        <p>每项都可实际操作：磁吸按钮在感应半径内向指针偏移（限幅 6px，lerp 0.18）；按住观察物理压缩（下沉 90ms / 弹回 spring 220ms）；点击看涟漪；触屏设备按住玻璃卡观察触摸高光。</p>
+      </header>
+
+      <div class="stage stage-interaction">
+        <div class="bg-layer" aria-hidden="true"></div>
+        <div class="stage-inner">
+          <div class="inter-row">
+            <button class="glass pill-btn magnetic" data-spec>磁吸按钮 A</button>
+            <button class="glass pill-btn magnetic" data-spec>磁吸按钮 B</button>
+            <button class="glass pill-btn magnetic" data-spec>磁吸按钮 C</button>
+          </div>
+          <div class="inter-row">
+            <div class="glass press-card" id="pressCard" data-spec>
+              <strong>按住我 · 物理压缩</strong>
+              <p>pointerdown 下沉 0.96（90ms），释放后 spring 过冲回弹（220ms），镜面光同步增亮。</p>
+            </div>
+            <div class="glass press-card" data-spec id="touchCard">
+              <strong>触摸高光 · Touch Specular</strong>
+              <p>触屏按住并小幅移动，高光跟随触点；桌面把光标移进来是同一套指针状态机。</p>
+            </div>
+          </div>
+          <div class="inter-row">
+            <button class="glass chip magnetic" data-spec>涟漪 Chip 1</button>
+            <button class="glass chip magnetic" data-spec>涟漪 Chip 2</button>
+            <button class="glass chip magnetic" data-spec>涟漪 Chip 3</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== D · Navigation Lab ===================== -->
+    <section class="lab-section" id="navigation">
+      <header class="section-head">
+        <h2>D · Navigation Lab <span>导航实验室</span></h2>
+        <p>下方是内嵌滚动容器（不劫持整页滚动）。向下滚动导航收缩、向上滚动恢复；点击链接观察选中 pill 的 FLIP 平滑迁移；点「更多」展开玻璃下拉。玻璃按 HIG 只用于导航与控制层，页面内容使用普通材质。</p>
+      </header>
+
+      <div class="nav-playground" id="navPlay" tabindex="0" aria-label="导航滚动试验容器">
+        <div class="nav-anchor">
+          <div class="nav-wrap" id="navWrap">
+            <nav class="glass nav-capsule" id="labNav" data-material="regular" data-spec aria-label="实验室悬浮导航">
+              <span class="nav-brand" aria-hidden="true">GL</span>
+              <div class="nav-links" id="navLinks">
+                <span class="nav-indicator" id="navIndicator" aria-hidden="true"></span>
+                <button class="nav-link is-active" data-nav="p1">页面一</button>
+                <button class="nav-link" data-nav="p2">页面二</button>
+                <button class="nav-link" data-nav="p3">页面三</button>
+                <button class="nav-link" data-nav="p4">页面四</button>
+              </div>
+              <button class="nav-link" id="navMoreBtn" aria-expanded="false" aria-haspopup="true">更多 ▾</button>
+            </nav>
+            <div class="glass nav-menu" id="navMenu" role="menu" hidden>
+              <button role="menuitem" style="--i:0">玻璃模态（预告）</button>
+              <button role="menuitem" style="--i:1">GlassDock 方案</button>
+              <button role="menuitem" style="--i:2">回滚到基线 e8b2fb9</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-page np1" id="np1"><h3>页面一 · Pure White 区</h3><p>向下滚动：导航进入收缩态（tint 升档 + 阴影加深）。</p></div>
+        <div class="nav-page np2" id="np2"><h3>页面二 · 高饱和区</h3><p>玻璃穿过不同背景时透出不同颜色——背景映射的连续性。</p></div>
+        <div class="nav-page np3" id="np3"><h3>页面三 · 深色区</h3><p>深色背景上的玻璃可读性（iOS 27 边缘暗化修正的目标场景）。</p></div>
+        <div class="nav-page np4" id="np4"><h3>页面四 · 底部</h3><p>向上滚动导航恢复；点导航链接会 FLIP 迁移并滚动到对应页面。</p></div>
+      </div>
+
+      <div class="nav-lab-actions">
+        <button class="seg-btn" id="dockToggle" aria-pressed="false">显示移动端 GlassDock</button>
+        <span class="control-note">GlassDock：Clear 材质、安全区适配（env(safe-area-inset-bottom)）、44px 触摸目标、悬停放大 / 触摸按压。</span>
+      </div>
+    </section>
+
+    <!-- ===================== E · Motion Lab ===================== -->
+    <section class="lab-section" id="motion">
+      <header class="section-head">
+        <h2>E · Motion Lab <span>动效实验室</span></h2>
+        <p>每个动效标注触发条件 / 时长 / 缓动 / 终态。「重播入场序列」可反复观看；下方内嵌滚动区域观察 Reveal 分层进场。玻璃入场是光学变化（tint 由深到浅 + 一次性扫光），不是普通淡入。</p>
+      </header>
+
+      <div class="motion-actions">
+        <button class="seg-btn" id="replayBtn">重播入场序列</button>
+        <span class="control-note">时序：背景 0ms → 标题 260ms（clip-path 揭示）→ 玻璃卡光学入场 560/640ms（stagger 70ms）→ 按钮镜面闪现 420ms。</span>
+      </div>
+
+      <div class="stage stage-motion" id="motionStage">
+        <div class="bg-layer" aria-hidden="true"></div>
+        <div class="stage-inner motion-seq" id="motionSeq">
+          <h3 class="m-title" data-motion="clip">分层标题 · clip-path 420ms std</h3>
+          <div class="m-cards">
+            <div class="glass m-card" data-motion="glass" style="--i:0" data-spec>
+              <strong>光学入场 ①</strong>
+              <p>520ms · ease-std<br>tint .5→.22 + 扫光一次</p>
+            </div>
+            <div class="glass m-card" data-motion="glass" style="--i:1" data-spec>
+              <strong>光学入场 ②</strong>
+              <p>同序列 stagger<br>步长 70ms</p>
+            </div>
+            <div class="glass m-card float-card" data-motion="glass" style="--i:2" data-spec>
+              <strong>悬浮循环</strong>
+              <p>6s · ease-in-out<br>translateY ±6px alternate</p>
+            </div>
+          </div>
+          <div class="m-actions">
+            <button class="glass pill-btn" data-motion="btn" style="--i:0" data-spec>镜面闪现 A</button>
+            <button class="glass pill-btn" data-motion="btn" style="--i:1" data-spec>镜面闪现 B</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="motion-dual">
+        <div class="reveal-playground" id="revealPlay" tabindex="0" aria-label="滚动 reveal 试验容器">
+          <p class="reveal-hint">↓ 在这个容器里滚动，观察 Reveal（stagger 70ms，只进一次）</p>
+          <div class="reveal-tiles">
+            <div class="tile" style="--i:0">Reveal 1</div>
+            <div class="tile tile-glass glass" style="--i:1" data-spec>Reveal 2 · 玻璃</div>
+            <div class="tile" style="--i:2">Reveal 3</div>
+            <div class="tile tile-glass glass" style="--i:3" data-spec>Reveal 4 · 玻璃</div>
+            <div class="tile" style="--i:4">Reveal 5</div>
+            <div class="tile tile-glass glass" style="--i:5" data-spec>Reveal 6 · 玻璃</div>
+          </div>
+        </div>
+        <div class="stage stage-blobs">
+          <div class="bg-layer" aria-hidden="true"></div>
+          <div class="stage-inner">
+            <strong>背景光斑运动</strong>
+            <p>4 个光斑 · transform 漂移<br>18–26s 循环（合成器线程，无全屏 filter 动画）</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 移动端 GlassDock（默认隐藏，D 区按钮开启） -->
+  <div class="glass-dock" id="labDock" hidden>
+    <nav class="glass dock-pill" data-material="clear" data-spec aria-label="移动端底部 Dock 原型">
+      <button class="dock-item" aria-label="首页"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-5h-4v5H5a1 1 0 0 1-1-1z"/></svg></button>
+      <button class="dock-item" aria-label="搜索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg></button>
+      <button class="dock-item dock-main" aria-label="新建"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="dock-item" aria-label="通知"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.8 2.5H4.2z"/></svg></button>
+      <button class="dock-item" aria-label="我的"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20a7.4 7.4 0 0 1 14.4 0"/></svg></button>
+    </nav>
+  </div>
+
+  <footer class="lab-footer">
+    <strong>能力自检（JS 运行时真实判定，非预设文案）</strong>
+    <ul id="capList">
+      <li id="capEngine">引擎判定：检测中…</li>
+      <li id="capBackdrop">backdrop-filter：检测中…</li>
+      <li id="capRefraction">SVG 边缘折射：检测中…</li>
+      <li id="capReduced">prefers-reduced-motion：检测中…</li>
+      <li id="capPointer">指针类型：检测中…</li>
+    </ul>
+    <p class="footer-note">实验室页面独立于正式网站；本阶段零提交，基线 e8b2fb9 可随时回滚。Safari / Firefox 下折射自动回退 blur-only（双声明结构）。</p>
+  </footer>
+
+  <script src="lab.js"></script>
+</body>
+</html>
