@@ -30,6 +30,10 @@
   /* 悬浮导航胶囊形态 tokens（实验室 Phase 2.5 验收参数：容器圆角 20px / 链接 pill 14px） */
   --nav-r: 20px;
   --nav-r-pill: 14px;
+  /* 交互动效 tokens（实验室 Interaction Lab 移植） */
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-droplet: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* 深色主题只切换色彩 token，不改变内容结构与视觉层级 */
@@ -246,9 +250,36 @@ body.dark .nav-links a.active:not(.nav-cta) {
   color: #fff; background: var(--primary); padding: 8px 18px;
   border-radius: 999px; margin-left: 6px;
   box-shadow: 0 8px 20px rgba(79, 70, 229, 0.22);
+  position: relative; overflow: hidden; /* 涟漪定位与裁剪 */
 }
 .nav-links .nav-cta:hover { color: #fff; background: var(--primary-dark); }
 .nav-toggle { display: none; }
+
+/* ---------- 磁悬浮吸附按钮（实验室 Interaction Lab 移植） ----------
+   磁吸 = 指针吸引位移（--mag-x/y，JS 写入）；按压 = --press 缩放；
+   涟漪 = 按下点径向渐变圆扩散淡出。三者经 transform/合成器驱动，不触发重排。 */
+.magnetic {
+  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(var(--press, 1));
+  will-change: transform;
+}
+.magnetic.pressed { --press: 0.94; transition: transform 90ms var(--ease-std); }
+.magnetic:not(.pressed) { transition: transform 220ms var(--ease-spring); }
+.ripple {
+  position: absolute;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.16) 0%, rgba(15, 23, 42, 0.08) 45%, transparent 70%);
+  pointer-events: none;
+  z-index: 3;
+  animation: ripple-out 520ms var(--ease-std) forwards;
+}
+body.dark .ripple {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.20) 50%, transparent 70%);
+}
+@keyframes ripple-out {
+  from { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
+  to   { opacity: 0;   transform: translate(-50%, -50%) scale(24); }
+}
 
 /* ---------- 首屏（顶部为悬浮胶囊让位：14px 悬浮 + 胶囊高度 + 呼吸空间） ---------- */
 .hero { position: relative; overflow: hidden; padding: 132px 0 0; }
@@ -310,6 +341,7 @@ body.dark .nav-links a.active:not(.nav-cta) {
   background: var(--surface); color: var(--muted); cursor: pointer;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
   transition: border-color 0.2s, color 0.2s, background 0.2s;
+  position: relative; overflow: hidden; /* 涟漪定位与裁剪 */
 }
 .theme-toggle:hover { border-color: var(--primary); color: var(--primary); }
 .theme-toggle-track {
@@ -450,9 +482,11 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
   border: 1px solid var(--line); background: var(--surface); color: var(--primary);
   font-size: 1.2rem; cursor: pointer; box-shadow: var(--shadow);
   opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+  overflow: hidden; /* 涟漪裁剪 */
 }
 .to-top.visible { opacity: 1; pointer-events: auto; }
-.to-top:hover { transform: translateY(-3px); }
+/* hover 反馈用阴影而非 transform：transform 由 .magnetic 磁吸/按压接管，避免互相覆盖 */
+.to-top:hover { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16); }
 .to-top:active { transform: scale(0.9); } /* 实验室 dock-item 按压语义 */
 
 /* 出场动画 */
@@ -478,29 +512,55 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
 /* ---------- 响应式 ---------- */
 @media (max-width: 900px) {
   .nav { padding: 6px 10px 6px 14px; }
+  /* 三条杠：磁悬浮吸附式玻璃按钮（实验室样式移植） */
   .nav-toggle {
     display: flex; flex-direction: column; justify-content: center; gap: 5px;
-    width: 44px; height: 40px; padding: 8px; background: none;
-    border: 1px solid var(--line); border-radius: 12px; cursor: pointer;
+  width: 44px; height: 40px; padding: 8px; cursor: pointer;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(8px) saturate(1.4);
+  backdrop-filter: blur(8px) saturate(1.4);
+  border: 1px solid var(--glass-line); border-radius: 14px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10), inset 0 -8px 20px -16px var(--glass-occlusion);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+  position: relative; overflow: hidden; /* 涟漪定位与裁剪 */
   }
   .nav-toggle span { display: block; height: 2px; background: var(--ink); border-radius: 2px; transition: transform 0.2s, opacity 0.2s; }
   .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
   .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
   .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-  /* 下拉面板：悬浮于胶囊下方的独立玻璃卡片（不再通栏贴合） */
+  /* 下拉面板：水滴铺张动画（最重要）——面板常驻渲染，clip-path circle 从三条杠
+     按钮中心扩散为完整面板；铺张全程保持液态玻璃（backdrop-filter 恒定，
+     clip 只裁剪输出区域，玻璃与折射随水滴形状实时铺开）。
+     JS 写入 --drop-x/y（按钮中心）与 --drop-r（最远角距离）。 */
   .nav-links {
     position: absolute; top: calc(100% + 8px); left: 0; right: 0;
     min-width: 220px;
     flex-direction: column; align-items: stretch; gap: 4px;
-    background: var(--glass-bg);
+    /* 面板 tint 独立增强（0.24 → 0.55）：水滴铺张时保持透明玻璃透视，
+       完成态下菜单文字与背景内容（大标题等）保持可读对比 */
+    background: rgba(255, 255, 255, 0.55);
     -webkit-backdrop-filter: blur(12px) saturate(1.6);
     backdrop-filter: blur(12px) saturate(1.6);
     border: 1px solid var(--glass-line);
     border-radius: 16px;
     padding: 12px; box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
-    display: none;
+    display: flex;
+    visibility: hidden;
+    clip-path: circle(0px at var(--drop-x, 90%) var(--drop-y, 0px));
+    transition: clip-path 560ms var(--ease-droplet), visibility 0s linear 560ms;
   }
-  .nav-links.open { display: flex; }
+  body.dark .nav-links { background: rgba(24, 27, 36, 0.66); }
+  .nav-links.open {
+    visibility: visible;
+    clip-path: circle(var(--drop-r, 320px) at var(--drop-x, 90%) var(--drop-y, 0px));
+    transition: clip-path 560ms var(--ease-droplet), visibility 0s;
+  }
+  /* 菜单面板 SDF 折射（Chromium 由 JS 挂类）：位移 = blur → sat → 面板位移图，
+     水滴铺张过程与完成态均为透明 + 光学环境折射的真液态玻璃 */
+  .nav-links.menu-refraction {
+    -webkit-backdrop-filter: blur(12px) saturate(1.6) url(#sdf-lens-menu);
+    backdrop-filter: blur(12px) saturate(1.6) url(#sdf-lens-menu);
+  }
   .nav-links a { padding: 10px 14px; }
   .nav-links .nav-cta { text-align: center; margin-top: 8px; }
   .hero { padding-top: 104px; }

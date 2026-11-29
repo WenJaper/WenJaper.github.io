@@ -45,6 +45,33 @@ function setupNavigation() {
   const toggle = $('#nav-toggle');
   const links = $('#nav-links');
 
+  /* 水滴铺张原点：clip-path circle 从三条杠按钮中心扩散摊开。
+     --drop-x/y = 按钮中心相对面板坐标（可为负值 = 按钮在面板上方），
+     --drop-r = 按钮中心到面板最远角的距离（铺张终点半径）。 */
+  const setDropOrigin = () => {
+    const tr = toggle.getBoundingClientRect();
+    const lr = links.getBoundingClientRect();
+    if (!lr.width || !lr.height) return;
+    const x = tr.left + tr.width / 2 - lr.left;
+    const y = tr.top + tr.height / 2 - lr.top;
+    const r = Math.max(
+      Math.hypot(x, y),
+      Math.hypot(lr.width - x, y),
+      Math.hypot(x, lr.height - y),
+      Math.hypot(lr.width - x, lr.height - y)
+    ) + 6;
+    links.style.setProperty('--drop-x', `${x.toFixed(1)}px`);
+    links.style.setProperty('--drop-y', `${y.toFixed(1)}px`);
+    links.style.setProperty('--drop-r', `${r.toFixed(1)}px`);
+  };
+
+  const openMenu = () => {
+    setDropOrigin();
+    links.classList.add('open');
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-label', '关闭菜单');
+  };
+
   const closeMenu = () => {
     links.classList.remove('open');
     toggle.setAttribute('aria-expanded', 'false');
@@ -52,10 +79,13 @@ function setupNavigation() {
   };
 
   toggle.addEventListener('click', () => {
-    const open = links.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+    if (links.classList.contains('open')) closeMenu();
+    else openMenu();
   });
+
+  window.addEventListener('resize', () => {
+    if (links.classList.contains('open')) setDropOrigin();
+  }, { passive: true });
 
   links.addEventListener('click', (event) => {
     if (event.target.closest('a')) closeMenu();
@@ -189,6 +219,106 @@ const REFRACTION = {
   tangentGamma: 3.80   // 切向集中在贴边薄层（外层 ~10% 深度最强，向内快速衰减）
 };
 
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+/* 位移图生成（header 与移动端菜单面板共用）：
+   canvas 尺寸 = 元素 + 两侧 margin，元素矩形中心位于画布中心。
+   R/G 通道 = X/Y 位移分量（127.5 = 零位移）：
+   法向分量 t^gamma + bulge 非线性剖面把位移压向边缘，中心严格为零；
+   切向"枝条"分量沿边框向两端摊开，t^tangentGamma 集中在贴边薄层。 */
+function buildSdfMap(w, h, radius) {
+  const m = REFRACTION.margin;
+  const iw = Math.max(4, Math.round(w) + m * 2);
+  const ih = Math.max(4, Math.round(h) + m * 2);
+  const cv = document.createElement('canvas');
+  cv.width = iw; cv.height = ih;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(iw, ih);
+  const d = img.data;
+  const hw = w / 2, hh = h / 2;
+  const ox = m + hw, oy = m + hh; // 元素矩形中心（canvas 坐标）
+  const r = Math.min(radius, hw - 1, hh - 1); // 胶囊圆角（非通栏直角）
+  const band = clamp(Math.min(w, h) * REFRACTION.bandRatio, REFRACTION.bandMin, REFRACTION.bandMax);
+  for (let y = 0; y < ih; y++) {
+    for (let x = 0; x < iw; x++) {
+      const idx = (y * iw + x) * 4;
+      const px = x + 0.5 - ox, py = y + 0.5 - oy;
+      const ax = Math.abs(px), ay = Math.abs(py);
+      const qx = ax - (hw - r), qy = ay - (hh - r);
+      let dist, nx = 0, ny = 0, corner = false;
+      if (qx > 0 && qy > 0) {          // 角部
+        const len = Math.hypot(qx, qy) || 1e-6;
+        dist = len - r;
+        nx = (qx / len) * (px < 0 ? -1 : 1);
+        ny = (qy / len) * (py < 0 ? -1 : 1);
+        corner = true;
+      } else if (qx > qy) {            // 左右边缘更近
+        dist = qx - r;
+        nx = px < 0 ? -1 : 1;
+      } else {                          // 上下边缘更近 / 内部
+        dist = qy - r;
+        ny = py < 0 ? -1 : 1;
+      }
+      let ux = 0, uy = 0;
+      if (dist > -band) {              // 仅边缘带位移，中心严格为零
+        const t = clamp(1 + dist / band, 0, 1); // 0 = 带内缘，1 = 玻璃边界
+        const curve = Math.pow(t, REFRACTION.gamma)
+          * (1 + REFRACTION.bulge * Math.sin(Math.PI * t));
+        let fx = clamp(curve * REFRACTION.xGain, 0, 1);
+        let fy = clamp(curve * REFRACTION.yGain, 0, 1);
+        if (corner) {
+          fx = clamp(fx * REFRACTION.cornerGain, 0, 1);
+          fy = clamp(fy * REFRACTION.cornerGain, 0, 1);
+        }
+        ux = -nx * fx; uy = -ny * fy;  // 向内采样 = 边缘聚光放大
+        /* 切向"枝条"分量：光沿边框向两端延伸（树干向左右长出枝条）。
+           顶/底边带 → 水平分量（左半向左、右半向右，从中部向两端渐强）；
+           左/右边带 → 竖直分量（上半向上、下半向下）；
+           角部 → 法向旋转 90° 取远离中心一侧，与圆角走向衔接。
+           强度按 t^tangentGamma 集中在贴边薄层，避免摊薄法向折射主体。 */
+        const ft = Math.pow(t, REFRACTION.tangentGamma) * REFRACTION.tangentGain;
+        if (ft > 0.001) {
+          if (corner) {
+            let tx = -ny, ty = nx;
+            if (px * tx + py * ty < 0) { tx = -tx; ty = -ty; }
+            ux = clamp(ux + tx * ft, -1, 1);
+            uy = clamp(uy + ty * ft, -1, 1);
+          } else if (nx !== 0) {          // 左右边带：切向沿竖直
+            uy = clamp(uy + clamp(py / hh, -1, 1) * ft, -1, 1);
+          } else {                        // 顶底边带：切向沿水平
+            ux = clamp(ux + clamp(px / hw, -1, 1) * ft, -1, 1);
+          }
+        }
+      }
+      d[idx] = Math.round(127.5 + ux * 127.5);
+      d[idx + 1] = Math.round(127.5 + uy * 127.5);
+      d[idx + 2] = 128;
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv.toDataURL('image/png');
+}
+
+/* 滤镜节点构建（header / 菜单面板共用）：feImage(位移图) → feDisplacementMap（纯位移） */
+function createSdfFilter(defs, id, scale) {
+  const filter = document.createElementNS(SVG_NS, 'filter');
+  filter.setAttribute('id', id);
+  filter.setAttribute('color-interpolation-filters', 'sRGB');
+  const feImg = document.createElementNS(SVG_NS, 'feImage');
+  feImg.setAttribute('preserveAspectRatio', 'none');
+  feImg.setAttribute('result', 'map');
+  const feDisp = document.createElementNS(SVG_NS, 'feDisplacementMap');
+  feDisp.setAttribute('in', 'SourceGraphic');
+  feDisp.setAttribute('in2', 'map');
+  feDisp.setAttribute('scale', String(scale));
+  feDisp.setAttribute('xChannelSelector', 'R');
+  feDisp.setAttribute('yChannelSelector', 'G');
+  filter.append(feImg, feDisp);
+  defs.appendChild(filter);
+  return { filter, feImg };
+}
+
 function setupHeaderRefraction() {
   const header = document.querySelector('.site-header');
   const root = document.documentElement;
@@ -206,7 +336,6 @@ function setupHeaderRefraction() {
   header.dataset.sdfReady = '1';
   header.dataset.sdfState = 'init';
 
-  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   const shouldApply = () =>
     !window.matchMedia('(max-width: 768px)').matches
     && !window.matchMedia('(pointer: coarse)').matches;
@@ -218,102 +347,11 @@ function setupHeaderRefraction() {
     return Math.min(v, w / 2 - 1, h / 2 - 1);
   };
 
-  /* 位移图：canvas 尺寸 = 元素 + 两侧 margin，元素矩形中心位于画布中心。
-     R/G 通道 = X/Y 位移分量（127.5 = 零位移）：
-     内部 t^gamma + bulge 非线性剖面把位移压向边缘，中心严格为零；
-     X/Y 独立增益 + 角部增益让四边均衡、圆角过渡自然。 */
-  const buildMap = (w, h, radius) => {
-    const m = REFRACTION.margin;
-    const iw = Math.max(4, Math.round(w) + m * 2);
-    const ih = Math.max(4, Math.round(h) + m * 2);
-    const cv = document.createElement('canvas');
-    cv.width = iw; cv.height = ih;
-    const ctx = cv.getContext('2d');
-    const img = ctx.createImageData(iw, ih);
-    const d = img.data;
-    const hw = w / 2, hh = h / 2;
-    const ox = m + hw, oy = m + hh; // 元素矩形中心（canvas 坐标）
-    const r = Math.min(radius, hw - 1, hh - 1); // 胶囊圆角（非通栏直角）
-    const band = clamp(Math.min(w, h) * REFRACTION.bandRatio, REFRACTION.bandMin, REFRACTION.bandMax);
-    for (let y = 0; y < ih; y++) {
-      for (let x = 0; x < iw; x++) {
-        const idx = (y * iw + x) * 4;
-        const px = x + 0.5 - ox, py = y + 0.5 - oy;
-        const ax = Math.abs(px), ay = Math.abs(py);
-        const qx = ax - (hw - r), qy = ay - (hh - r);
-        let dist, nx = 0, ny = 0, corner = false;
-        if (qx > 0 && qy > 0) {          // 角部
-          const len = Math.hypot(qx, qy) || 1e-6;
-          dist = len - r;
-          nx = (qx / len) * (px < 0 ? -1 : 1);
-          ny = (qy / len) * (py < 0 ? -1 : 1);
-          corner = true;
-        } else if (qx > qy) {            // 左右边缘更近
-          dist = qx - r;
-          nx = px < 0 ? -1 : 1;
-        } else {                          // 上下边缘更近 / 内部
-          dist = qy - r;
-          ny = py < 0 ? -1 : 1;
-        }
-        let ux = 0, uy = 0;
-        if (dist > -band) {              // 仅边缘带位移，中心严格为零
-          const t = clamp(1 + dist / band, 0, 1); // 0 = 带内缘，1 = 玻璃边界
-          const curve = Math.pow(t, REFRACTION.gamma)
-            * (1 + REFRACTION.bulge * Math.sin(Math.PI * t));
-          let fx = clamp(curve * REFRACTION.xGain, 0, 1);
-          let fy = clamp(curve * REFRACTION.yGain, 0, 1);
-          if (corner) {
-            fx = clamp(fx * REFRACTION.cornerGain, 0, 1);
-            fy = clamp(fy * REFRACTION.cornerGain, 0, 1);
-          }
-          ux = -nx * fx; uy = -ny * fy;  // 向内采样 = 边缘聚光放大
-          /* 切向"枝条"分量：光沿边框向两端延伸（树干向左右长出枝条）。
-             顶/底边带 → 水平分量（左半向左、右半向右，从中部向两端渐强）；
-             左/右边带 → 竖直分量（上半向上、下半向下）；
-             角部 → 法向旋转 90° 取远离中心一侧，与圆角走向衔接。
-             强度按 t^tangentGamma 集中在贴边薄层，避免摊薄法向折射主体。 */
-          const ft = Math.pow(t, REFRACTION.tangentGamma) * REFRACTION.tangentGain;
-          if (ft > 0.001) {
-            if (corner) {
-              let tx = -ny, ty = nx;
-              if (px * tx + py * ty < 0) { tx = -tx; ty = -ty; }
-              ux = clamp(ux + tx * ft, -1, 1);
-              uy = clamp(uy + ty * ft, -1, 1);
-            } else if (nx !== 0) {          // 左右边带：切向沿竖直
-              uy = clamp(uy + clamp(py / hh, -1, 1) * ft, -1, 1);
-            } else {                        // 顶底边带：切向沿水平
-              ux = clamp(ux + clamp(px / hw, -1, 1) * ft, -1, 1);
-            }
-          }
-        }
-        d[idx] = Math.round(127.5 + ux * 127.5);
-        d[idx + 1] = Math.round(127.5 + uy * 127.5);
-        d[idx + 2] = 128;
-        d[idx + 3] = 255;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-    return cv.toDataURL('image/png');
-  };
-
-  // 滤镜节点（全站唯一实例）：feImage(位移图) → feDisplacementMap（纯位移，无扩散/饱和）
+  // 滤镜节点（header 实例）：feImage(位移图) → feDisplacementMap（纯位移，无扩散/饱和）
   let filter;
   let feImg; // rebuild 需要：提留在 try 外保持作用域可用
   try {
-    filter = document.createElementNS(SVG_NS, 'filter');
-    filter.setAttribute('id', 'sdf-lens');
-    filter.setAttribute('color-interpolation-filters', 'sRGB');
-    feImg = document.createElementNS(SVG_NS, 'feImage');
-    feImg.setAttribute('preserveAspectRatio', 'none');
-    feImg.setAttribute('result', 'map');
-    const feDisp = document.createElementNS(SVG_NS, 'feDisplacementMap');
-    feDisp.setAttribute('in', 'SourceGraphic');
-    feDisp.setAttribute('in2', 'map');
-    feDisp.setAttribute('scale', String(REFRACTION.strength * 2));
-    feDisp.setAttribute('xChannelSelector', 'R');
-    feDisp.setAttribute('yChannelSelector', 'G');
-    filter.append(feImg, feDisp);
-    defs.appendChild(filter);
+    ({ filter, feImg } = createSdfFilter(defs, 'sdf-lens', REFRACTION.strength * 2));
   } catch (error) {
     header.dataset.sdfState = 'degraded';
     header.dataset.sdfReason = `filter-build:${error.message}`;
@@ -337,7 +375,7 @@ function setupHeaderRefraction() {
     if (w === lastW && h === lastH) return feImg.getAttribute('href'); // 尺寸未变不重建，防重复初始化
     lastW = w; lastH = h;
     const t0 = performance.now();
-    const url = buildMap(w, h, parseRadiusPx(header, w, h));
+    const url = buildSdfMap(w, h, parseRadiusPx(header, w, h));
     // 生成结果校验：toDataURL 极端环境（内存不足 / 画布受限）可能返回空壳 URL
     if (!/^data:image\/png;base64,/.test(url) || url.length < 100) {
       throw new Error(`map-gen-invalid(len=${url.length})`);
@@ -617,6 +655,131 @@ function setupThemeDock() {
   });
 }
 
+/* ---------- 磁悬浮吸附按钮（Interaction Lab 移植）：磁吸 / 按压 / 涟漪 ---------- */
+function setupMagneticButtons() {
+  const SELECTOR = '.nav-toggle, .nav-cta, .theme-toggle, .to-top';
+  const els = [...document.querySelectorAll(SELECTOR)];
+  if (!els.length) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+
+  // 按压物理：pointerdown 下沉（90ms）/ 释放 spring 回弹（220ms），CSS class 驱动
+  els.forEach((el) => {
+    el.classList.add('magnetic');
+    el.addEventListener('pointerdown', () => el.classList.add('pressed'), { passive: true });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
+      el.addEventListener(ev, () => el.classList.remove('pressed'), { passive: true }));
+  });
+
+  if (reduced) return;
+
+  // 点击涟漪：按下点生成径向渐变圆，scale 1→24 淡出后自清理
+  els.forEach((el) => {
+    el.addEventListener('pointerdown', (e) => {
+      const rect = el.getBoundingClientRect();
+      const r = document.createElement('span');
+      r.className = 'ripple';
+      r.setAttribute('aria-hidden', 'true');
+      r.style.left = `${e.clientX - rect.left}px`;
+      r.style.top = `${e.clientY - rect.top}px`;
+      el.appendChild(r);
+      r.addEventListener('animationend', () => r.remove(), { once: true });
+    }, { passive: true });
+  });
+
+  // 磁吸：仅精确指针（桌面）——按钮被指针轻微吸引，位移限幅 6px，lerp 缓动回弹
+  if (!finePointer) return;
+  const states = els.map((el) => ({ el, rect: null, cx: 0, cy: 0, tx: 0, ty: 0, active: false, raf: 0 }));
+  const lerp = (st) => {
+    st.cx += (st.tx - st.cx) * 0.18;
+    st.cy += (st.ty - st.cy) * 0.18;
+    st.el.style.setProperty('--mag-x', `${st.cx.toFixed(2)}px`);
+    st.el.style.setProperty('--mag-y', `${st.cy.toFixed(2)}px`);
+    if (Math.abs(st.tx - st.cx) > 0.1 || Math.abs(st.ty - st.cy) > 0.1) {
+      st.raf = requestAnimationFrame(() => lerp(st));
+    } else {
+      st.raf = 0;
+      if (!st.active) { // 回弹完成，清理
+        st.el.style.setProperty('--mag-x', '0px');
+        st.el.style.setProperty('--mag-y', '0px');
+      }
+    }
+  };
+  states.forEach((st) => {
+    st.el.addEventListener('pointerenter', () => {
+      st.rect = st.el.getBoundingClientRect(); // 进入时读一次
+      st.active = true;
+    });
+    st.el.addEventListener('pointermove', (e) => {
+      if (!st.rect) return;
+      const dx = e.clientX - (st.rect.left + st.rect.width / 2);
+      const dy = e.clientY - (st.rect.top + st.rect.height / 2);
+      // 感应半径 = 对角线 × 0.6，位移 = 向量 × 0.18，限幅 6px
+      const R = Math.hypot(st.rect.width, st.rect.height) * 0.6;
+      if (Math.hypot(dx, dy) < R) {
+        st.tx = clamp(dx * 0.18, -6, 6);
+        st.ty = clamp(dy * 0.18, -6, 6);
+      }
+      if (!st.raf) st.raf = requestAnimationFrame(() => lerp(st));
+    }, { passive: true });
+    st.el.addEventListener('pointerleave', () => {
+      st.active = false;
+      st.tx = 0; st.ty = 0;
+      if (!st.raf) st.raf = requestAnimationFrame(() => lerp(st));
+    });
+  });
+}
+
+/* ---------- 移动端菜单面板 SDF 折射：水滴铺张全程液态玻璃 ----------
+   面板常驻渲染（clip-path 控制可见），位移图按面板真实尺寸建模。
+   水滴 clip 从按钮中心扩散：clip 区域小 → 落在位移场中心（零位移），
+   扩到面板边缘 → 边缘折射带浮现并对齐，全程玻璃折射无违和。 */
+function setupMenuRefraction() {
+  const links = document.querySelector('.nav-links');
+  const defs = document.getElementById('sdf-defs');
+  if (!links || !defs || typeof ResizeObserver === 'undefined') return;
+  const ua = navigator.userAgent;
+  const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua);
+  if (!chromium) return; // 其余引擎保持 blur-only
+  if (links.dataset.sdfReady) return;
+  links.dataset.sdfReady = '1';
+  links.dataset.sdfState = 'init';
+  let filter, feImg;
+  try {
+    ({ filter, feImg } = createSdfFilter(defs, 'sdf-lens-menu', REFRACTION.strength * 2));
+  } catch (error) {
+    links.dataset.sdfState = 'degraded';
+    links.dataset.sdfReason = `filter-build:${error.message}`;
+    return;
+  }
+  let lastW = 0, lastH = 0;
+  const rebuild = () => {
+    try {
+      const w = links.offsetWidth, h = links.offsetHeight;
+      if (w < 40 || h < 40) return;
+      if (w === lastW && h === lastH) return;
+      lastW = w; lastH = h;
+      const radius = Math.min(parseFloat(getComputedStyle(links).borderTopLeftRadius) || 16, w / 2 - 1, h / 2 - 1);
+      const url = buildSdfMap(w, h, radius);
+      if (!/^data:image\/png;base64,/.test(url) || url.length < 100) throw new Error('map-gen-invalid');
+      feImg.setAttribute('href', url);
+      feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
+      const m = REFRACTION.margin;
+      filter.setAttribute('x', `${(-m / w) * 100}%`);
+      filter.setAttribute('y', `${(-m / h) * 100}%`);
+      filter.setAttribute('width', `${((w + m * 2) / w) * 100}%`);
+      filter.setAttribute('height', `${((h + m * 2) / h) * 100}%`);
+      links.dataset.sdfState = 'active';
+    } catch (error) {
+      links.dataset.sdfState = 'degraded';
+      links.dataset.sdfReason = `map-gen:${error.message}`;
+    }
+  };
+  new ResizeObserver(() => rebuild()).observe(links);
+  rebuild();
+  if (links.dataset.sdfState === 'active') links.classList.add('menu-refraction');
+}
+
 setupNavigation();
 setupScrollEffects();
 setupGlassSupport();
@@ -625,5 +788,7 @@ setupThemeDock();
 setupHeaderRefraction();
 setupNavTextAdapt();
 setupNavCondense();
+setupMenuRefraction();
+setupMagneticButtons();
 loadProfile();
 loadProjects();
