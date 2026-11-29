@@ -327,10 +327,16 @@ function buildSdfMap(w, h, radius) {
         const ft = Math.pow(t, REFRACTION.tangentGamma) * REFRACTION.tangentGain;
         if (ft > 0.001) {
           if (corner) {
-            let tx = -ny, ty = nx;
-            if (px * tx + py * ty < 0) { tx = -tx; ty = -ty; }
-            ux = clamp(ux + tx * ft, -1, 1);
-            uy = clamp(uy + ty * ft, -1, 1);
+            /* 角部延续平直边的"枝条"规则：按最近顶点轴向选分支方向 ——
+               近左/右顶点（|px|>|py|）→ 竖直分支；近顶/底顶点 → 水平分支。
+               两分量都随位置连续变化，45° 处方向平滑过渡；
+               对圆形边界（回顶按钮）同样成立：顶/底弧水平摊开、左右弧竖直摊开，
+               与平直边从边缘中点向两端发散的行为完全一致。 */
+            if (Math.abs(px) > Math.abs(py)) {
+              uy = clamp(uy + clamp(py / hh, -1, 1) * ft, -1, 1);
+            } else {
+              ux = clamp(ux + clamp(px / hw, -1, 1) * ft, -1, 1);
+            }
           } else if (nx !== 0) {          // 左右边带：切向沿竖直
             uy = clamp(uy + clamp(py / hh, -1, 1) * ft, -1, 1);
           } else {                        // 顶底边带：切向沿水平
@@ -640,7 +646,10 @@ async function loadProjects() {
 /* ---------- 深色模式控制器·滚动吸附（二号控制单元） ----------
    首屏内保持原位；原位滚出视口后，同一节点 fixed 贴靠主导航右侧（桌面）
    或停靠左下角（窄屏/触屏）。IntersectionObserver 侦测原位是否离开视口，
-   无高频滚动监听；不复制节点，事件绑定随节点移动自然保留。 */
+   无高频滚动监听；不复制节点，事件绑定随节点移动自然保留。
+   水滴吸附动画：FLIP 定格起点 → WAAPI transform 滑向落点，途中沿运动
+   方向拉伸（液滴表面张力），落点瞬间压扁回弹并扩散一圈附着光环；
+   脱附（滚回首屏）沿原路径滑回，全程合成器驱动不触发重排。 */
 function setupThemeDock() {
   const ctrl = document.querySelector('.theme-control');
   const anchor = document.querySelector('.hero-visual');
@@ -650,7 +659,9 @@ function setupThemeDock() {
   ctrl.dataset.dockReady = '1'; // 幂等守卫：防重复初始化 / 重复观察器
 
   const compactMq = window.matchMedia('(max-width: 900px), (pointer: coarse)');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let docked = false;
+  let activeAnim = null; // 当前位移动画引用：反向触发时先取消，防旧 onfinish 误清新状态
 
   const dockCoords = () => {
     if (compactMq.matches) return { left: 16, top: null }; // bottom 交给 CSS（含安全区）
@@ -659,35 +670,83 @@ function setupThemeDock() {
     return { left: n.right + 12, top: n.top + (n.height - c.height) / 2 };
   };
 
+  /* 水滴滑行：从 (dx,dy) 偏移滑到 0。中段沿运动方向拉伸成椭圆（表面张力），
+     终点前轻微收拢；结束后压扁回弹（附着）+ 附着光环。时长随距离缩放。 */
+  const dropletTravel = (dx, dy, onDone) => {
+    const dist = Math.hypot(dx, dy);
+    if (reduced || dist < 2) { if (onDone) onDone(); return; }
+    const vertical = Math.abs(dy) >= Math.abs(dx);
+    const sx = vertical ? 0.94 : 1.08;  // 途中沿运动方向拉长
+    const sy = vertical ? 1.10 : 0.94;
+    const dur = Math.round(Math.min(780, Math.max(460, dist * 0.85)));
+    const anim = ctrl.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(1)`, offset: 0 },
+      { transform: `translate(${(dx * 0.45).toFixed(1)}px, ${(dy * 0.45).toFixed(1)}px) scale(${sx}, ${sy})`,
+        offset: 0.55, easing: 'cubic-bezier(0.3, 0, 0.45, 1)' },
+      { transform: 'translate(0px, 0px) scale(1)', offset: 1 }
+    ], { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
+    activeAnim = anim;
+    anim.onfinish = () => {
+      if (docked) {
+        // 附着：撞击压扁 → 回弹 → 静止（水滴落在表面）
+        ctrl.animate([
+          { transform: 'scale(1.14, 0.86)' },
+          { transform: 'scale(0.95, 1.05)', offset: 0.45 },
+          { transform: 'scale(1.02, 0.99)', offset: 0.75 },
+          { transform: 'scale(1)' }
+        ], { duration: 430, easing: 'ease-out' });
+        ctrl.classList.add('dock-land');
+        setTimeout(() => ctrl.classList.remove('dock-land'), 600);
+      }
+      if (onDone) onDone();
+    };
+  };
+
   const dock = () => {
     if (docked) return;
     docked = true;
+    if (activeAnim) { activeAnim.cancel(); activeAnim = null; }
+    ctrl.style.position = ''; ctrl.style.zIndex = ''; // 清除 undock 反向 FLIP 残留的钉住样式
     const compact = compactMq.matches;
-    if (!compact) {
-      // FLIP：先定格在当前流内位置，再过渡到吸附坐标，产生"平滑移动"观感
-      const r = ctrl.getBoundingClientRect();
-      ctrl.style.top = `${r.top}px`;
-      ctrl.style.left = `${r.left}px`;
-    }
+    const r0 = ctrl.getBoundingClientRect(); // 流内起点（FLIP 定格）
     ctrl.classList.add('docked');
     if (host) host.classList.add('nav-docked-host'); // 提升宿主层级，避免被统计卡片遮挡
     if (compact) ctrl.classList.add('docked-compact');
-    requestAnimationFrame(() => {
-      if (!docked) return;
-      const c = dockCoords();
-      ctrl.style.left = `${c.left}px`;
-      if (c.top !== null) ctrl.style.top = `${c.top}px`;
-      else ctrl.style.top = '';
+    ctrl.classList.remove('settled');
+    const c = dockCoords();
+    ctrl.style.left = `${c.left}px`;
+    if (c.top !== null) ctrl.style.top = `${c.top}px`;
+    else ctrl.style.top = '';
+    const r1 = ctrl.getBoundingClientRect(); // 吸附落点
+    dropletTravel(r0.left - r1.left, r0.top - r1.top, () => {
+      if (docked) ctrl.classList.add('settled');
     });
   };
 
   const undock = () => {
     if (!docked) return;
     docked = false;
-    ctrl.classList.remove('docked', 'docked-compact');
+    if (activeAnim) { activeAnim.cancel(); activeAnim = null; }
+    const r0 = ctrl.getBoundingClientRect(); // 当前吸附位置
+    ctrl.classList.remove('docked', 'docked-compact', 'settled', 'dock-land');
     if (host) host.classList.remove('nav-docked-host');
     ctrl.style.top = '';
     ctrl.style.left = '';
+    if (reduced) return;
+    const r1 = ctrl.getBoundingClientRect(); // 流内归位（随页面滚动的槽位）
+    const dx = r0.left - r1.left, dy = r0.top - r1.top;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    /* 反向滑回：不钉住定位、纯 transform——元素留在流内随页面滚动，
+       transform 从吸附位置平滑衰减到 0。终点=真实流内槽位，
+       smooth scroll 途中触发也不会产生落点跳变（坐标不以视口钉扎）。 */
+    const anim = ctrl.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(1)`, offset: 0 },
+      { transform: `translate(${(dx * 0.4).toFixed(1)}px, ${(dy * 0.4).toFixed(1)}px) scale(0.97, 0.97)`,
+        offset: 0.5, easing: 'cubic-bezier(0.3, 0, 0.45, 1)' },
+      { transform: 'translate(0px, 0px) scale(1)', offset: 1 }
+    ], { duration: Math.round(Math.min(700, Math.max(420, Math.hypot(dx, dy) * 0.8))),
+         easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
+    activeAnim = anim;
   };
 
   new IntersectionObserver((entries) => {
@@ -828,12 +887,79 @@ function setupMenuRefraction() {
   if (links.dataset.sdfState === 'active') links.classList.add('menu-refraction');
 }
 
+/* ---------- 按钮级 SDF 边缘折射：主题开关 + 回到顶部 ----------
+   两枚按钮都不在任何 backdrop root 内（header 的 backdrop-filter 会困住
+   后代采样，见菜单面板 Round 6 教训），位移折射真实生效。
+   与导航同参数（strength 14 / band 按短边 30%），按各自真实尺寸与圆角
+   建位移图；Chromium 专用，resize 重建，失败静默降级为 blur-only。 */
+function setupButtonRefraction() {
+  const root = document.documentElement;
+  const defs = document.getElementById('sdf-defs');
+  if (!defs || root.classList.contains('no-glass')) return;
+  if (typeof ResizeObserver === 'undefined') return;
+  const ua = navigator.userAgent;
+  if (!/Chrome|Chromium|Edg\//.test(ua) || /Firefox|FxiOS/.test(ua)) return;
+  if (window.matchMedia('(max-width: 768px)').matches
+    || window.matchMedia('(pointer: coarse)').matches) return; // 与导航折射同一启用面
+
+  const targets = [
+    { el: document.querySelector('.theme-toggle'), id: 'sdf-lens-theme', key: 'theme' },
+    { el: document.querySelector('.to-top'), id: 'sdf-lens-totop', key: 'totop' }
+  ].filter((t) => t.el && !t.el.dataset.sdfReady);
+
+  const parseRadiusPx = (el, w, h) => {
+    const raw = getComputedStyle(el).borderTopLeftRadius;
+    const v = parseFloat(raw) || 0;
+    return Math.min(v, w / 2 - 1, h / 2 - 1);
+  };
+
+  targets.forEach((t) => {
+    t.el.dataset.sdfReady = '1';
+    t.el.dataset.sdfState = 'init';
+    let filter, feImg, lastW = 0, lastH = 0;
+    try {
+      ({ filter, feImg } = createSdfFilter(defs, t.id, REFRACTION.strength * 2));
+    } catch (error) {
+      t.el.dataset.sdfState = 'degraded';
+      return;
+    }
+    const rebuild = () => {
+      const w = t.el.offsetWidth, h = t.el.offsetHeight;
+      if (w < 4 || h < 4) return;
+      if (w === lastW && h === lastH) return;
+      lastW = w; lastH = h;
+      try {
+        const url = buildSdfMap(w, h, parseRadiusPx(t.el, w, h));
+        if (!/^data:image\/png;base64,/.test(url) || url.length < 100) {
+          throw new Error(`map-gen-invalid(len=${url.length})`);
+        }
+        feImg.setAttribute('href', url);
+        feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
+        const m = REFRACTION.margin;
+        filter.setAttribute('x', `${(-m / w) * 100}%`);
+        filter.setAttribute('y', `${(-m / h) * 100}%`);
+        filter.setAttribute('width', `${((w + m * 2) / w) * 100}%`);
+        filter.setAttribute('height', `${((h + m * 2) / h) * 100}%`);
+        t.el.classList.add('btn-refraction');
+        t.el.dataset.sdfState = 'active';
+      } catch (error) {
+        t.el.classList.remove('btn-refraction');
+        t.el.dataset.sdfState = 'degraded';
+        t.el.dataset.sdfReason = `map-gen:${error.message}`;
+      }
+    };
+    new ResizeObserver(() => rebuild()).observe(t.el);
+    rebuild();
+  });
+}
+
 setupNavigation();
 setupScrollEffects();
 setupGlassSupport();
 setupThemeToggle();
 setupThemeDock();
 setupHeaderRefraction();
+setupButtonRefraction();
 setupNavTextAdapt();
 setupNavCondense();
 setupMenuRefraction();

@@ -34,6 +34,8 @@
   --ease-std: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-droplet: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 水滴吸附落点光环（主题控件 dock 碰撞反馈） */
+  --dock-ring: rgba(99, 102, 241, 0.40);
 }
 
 /* 深色主题只切换色彩 token，不改变内容结构与视觉层级 */
@@ -51,6 +53,7 @@ body.dark {
   --glass-bg: rgba(24, 27, 36, var(--glass-tint));
   --glass-line: rgba(255, 255, 255, 0.12);
   --glass-occlusion: rgba(0, 0, 0, 0.24);
+  --dock-ring: rgba(165, 180, 252, 0.45);
 }
 
 *,
@@ -246,13 +249,31 @@ body.dark .site-header.glassy.glassy {
 body.dark .nav-links a.active:not(.nav-cta) {
   color: var(--ink); background: rgba(0, 0, 0, 0.32);
 }
+/* CTA 液态玻璃化：主色半透 + blur + 顶部内高光/底部内暗影（玻璃厚度），
+   与导航胶囊同一材质语言；位于 header backdrop root 内，blur 实际作用于
+   header 自身涂层（近乎均匀）——玻璃感来自半透与内光影，不依赖外部采样 */
 .nav-links .nav-cta {
-  color: #fff; background: var(--primary); padding: 8px 18px;
+  color: #fff; background: rgba(79, 70, 229, 0.78); padding: 8px 18px;
   border-radius: 999px; margin-left: 6px;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.22);
+  -webkit-backdrop-filter: blur(10px) saturate(1.5);
+  backdrop-filter: blur(10px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 8px 20px rgba(79, 70, 229, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -10px 24px -18px rgba(8, 10, 30, 0.45);
   position: relative; overflow: hidden; /* 涟漪定位与裁剪 */
 }
-.nav-links .nav-cta:hover { color: #fff; background: var(--primary-dark); }
+.nav-links .nav-cta:hover { color: #fff; background: rgba(67, 56, 202, 0.86); }
+body.dark .nav-links .nav-cta {
+  background: rgba(129, 140, 248, 0.28);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -10px 24px -18px rgba(0, 0, 0, 0.45);
+}
+body.dark .nav-links .nav-cta:hover { color: #fff; background: rgba(129, 140, 248, 0.42); }
 .nav-toggle { display: none; }
 
 /* ---------- 磁悬浮吸附按钮（实验室 Interaction Lab 移植） ----------
@@ -335,10 +356,16 @@ body.dark .ripple {
 }
 .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14); }
 .theme-control { display: flex; justify-content: center; }
+/* 主题开关液态玻璃：复用 .glassy 材质链（HTML 已挂类）。
+   注意 --glass-bg 在 :root 上已完成 var() 解析，子元素覆写 --glass-tint
+   不生效 —— 必须显式声明 background。按钮小、带文字，tint 高于导航胶囊
+   才能保证"深色模式"标签在玻璃下可读 */
+.theme-toggle.glassy.glassy { background: rgba(255, 255, 255, 0.45); }
+body.dark .theme-toggle.glassy.glassy { background: rgba(24, 27, 36, 0.55); }
 .theme-toggle {
   display: inline-flex; align-items: center; gap: 10px;
   padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface); color: var(--muted); cursor: pointer;
+  color: var(--ink); cursor: pointer;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
   transition: border-color 0.2s, color 0.2s, background 0.2s;
   position: relative; overflow: hidden; /* 涟漪定位与裁剪 */
@@ -356,24 +383,40 @@ body.dark .ripple {
 }
 .theme-toggle[aria-pressed="true"] .theme-toggle-track { background: var(--primary); }
 .theme-toggle[aria-pressed="true"] .theme-toggle-thumb { transform: translateX(16px); }
-body.dark .theme-toggle { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
+body.dark .theme-toggle {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -10px 24px -18px var(--glass-occlusion);
+}
 
 /* ---------- 深色模式控制器·滚动吸附（二号控制单元） ----------
    同一 DOM 节点切换定位：滚出首屏后 fixed 贴靠主导航右侧（桌面），
    窄屏/触屏停靠左下角（避开导航下拉菜单区与右下角回顶按钮）。
-   不复制节点、不重复绑定；由 IntersectionObserver 侦测，无高频滚动监听。 */
+   不复制节点、不重复绑定；由 IntersectionObserver 侦测，无高频滚动监听。
+   位移动画由 JS WAAPI 水滴滑行驱动（途中拉伸/落点压扁回弹），
+   .settled 挂载后恢复 top/left 过渡，仅用于吸附中 resize 的平滑跟随。 */
 .theme-control.docked {
   position: fixed; z-index: 50;
+  will-change: transform;
+}
+.theme-control.docked.settled {
+  will-change: auto;
   transition: top 0.38s cubic-bezier(0.32, 0.72, 0, 1), left 0.38s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .theme-control.docked.docked-compact {
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  transition: none;
-  animation: dock-compact-in 0.3s ease-out;
 }
-@keyframes dock-compact-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
+/* 附着光环：水滴落到吸附点的接触环扩散（碰撞反馈，落在按钮外圈） */
+.theme-control { position: relative; }
+.theme-control.dock-land::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 999px;
+  border: 1.5px solid var(--dock-ring);
+  animation: dock-ring 0.55s var(--ease-droplet) forwards;
+  pointer-events: none;
+}
+@keyframes dock-ring {
+  from { opacity: 0.85; transform: scale(0.75); }
+  to   { opacity: 0;    transform: scale(1.2); }
 }
 body.dark .nav-links a:hover { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
 body.dark .section-muted {
@@ -479,14 +522,32 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
 .to-top {
   position: fixed; right: 24px; bottom: 24px; z-index: 40;
   width: 44px; height: 44px; border-radius: 50%;
-  border: 1px solid var(--line); background: var(--surface); color: var(--primary);
-  font-size: 1.2rem; cursor: pointer; box-shadow: var(--shadow);
+  border: 1px solid var(--line); color: var(--primary);
+  font-size: 1.2rem; cursor: pointer;
   opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
   overflow: hidden; /* 涟漪裁剪 */
 }
+/* 回顶按钮玻璃参数：HTML 已挂 .glassy，同样显式 background（tint 提高保证 ↑ 图标可读） */
+.to-top.glassy.glassy { background: rgba(255, 255, 255, 0.42); }
+body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
+/* 按钮级 SDF 边缘折射（Chromium 桌面由 JS 挂类，位移图按真实尺寸/圆角生成）：
+   与导航同等液态玻璃 —— 中心透出清晰背景、圆边窄带光学弯折。
+   blur 6px 保持折射可辨（过高会把位移细节抹平，同导航 Round 3 教训） */
+.theme-toggle.btn-refraction {
+  -webkit-backdrop-filter: blur(6px) saturate(1.5) url(#sdf-lens-theme);
+  backdrop-filter: blur(6px) saturate(1.5) url(#sdf-lens-theme);
+}
+.to-top.btn-refraction {
+  -webkit-backdrop-filter: blur(6px) saturate(1.5) url(#sdf-lens-totop);
+  backdrop-filter: blur(6px) saturate(1.5) url(#sdf-lens-totop);
+}
 .to-top.visible { opacity: 1; pointer-events: auto; }
 /* hover 反馈用阴影而非 transform：transform 由 .magnetic 磁吸/按压接管，避免互相覆盖 */
-.to-top:hover { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16); }
+.to-top:hover {
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -10px 24px -18px var(--glass-occlusion);
+}
 .to-top:active { transform: scale(0.9); } /* 实验室 dock-item 按压语义 */
 
 /* 出场动画 */
@@ -520,7 +581,7 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
   -webkit-backdrop-filter: blur(8px) saturate(1.4);
   backdrop-filter: blur(8px) saturate(1.4);
   border: 1px solid var(--glass-line); border-radius: 14px;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10), inset 0 -8px 20px -16px var(--glass-occlusion);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -8px 20px -16px var(--glass-occlusion);
   transition: background 0.25s ease, box-shadow 0.25s ease;
   position: relative; overflow: hidden; /* 涟漪定位与裁剪 */
   }
