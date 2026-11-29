@@ -122,8 +122,8 @@ body.dark .glassy::before {
   }
 }
 /* 导航 V1 玻璃材质（SDF 折射 + 适度柔化），任务书 v2 参数：
-   tint 0.08–0.16 / blur 10–16 / sat 1.2–1.6。背景可辨认、玻璃有轻微
-   自身色调，不再是实心胶囊；位移场仍只在边缘带，中心不采样。
+   tint 0.08–0.16 / blur 5（保留轻磨砂但不抹平细节）/ sat 1.4–1.5。背景细节
+   必须可辨认，否则 SDF 边缘位移"无细节可折"；blur 12px 时实测折射不可见。
    --nav-adapt-alpha 由 JS 按导航下方真实文字密度注入（低上限），
    与静态 tint 通过 calc 相加；总 tint 上限 0.16（浅）/ 0.24（深）。 */
 .site-header.glassy.glassy {
@@ -131,7 +131,7 @@ body.dark .glassy::before {
   --nav-adapt-rgb: 15, 23, 42;
   --nav-tint-rgb: 255, 255, 255;
   --nav-tint-alpha: 0.10;
-  --nav-blur: 12px;
+  --nav-blur: 5px;
   --nav-sat: 1.5;
   background: rgba(var(--nav-tint-rgb), calc(var(--nav-tint-alpha) + var(--nav-adapt-alpha)));
   border: 0;
@@ -139,38 +139,40 @@ body.dark .glassy::before {
 }
 /* ---------- 导航方向性边缘光影（iOS Liquid Glass 厚度感近似） ----------
    六个独立参数，全部向内部平滑衰减；不参与折射、不覆盖文字（nav z-index:1）。
+   强度收敛到半透明级（0.03–0.12），覆盖范围收窄到边缘 10–16%：
+   光影只做"厚度暗示"，不得盖住 SDF 折射带（边缘 ~30px）的弯光。
    左上受光 / 右下背光，避免"贴上去的光斑"：gradient 覆盖整边并沿边衰减。 */
 .site-header.glassy.glassy {
-  --edge-top-hl: 0.30;      /* 上边缘高光强度 */
-  --edge-left-hl: 0.10;     /* 左边缘高光强度 */
-  --edge-bottom-sh: 0.16;   /* 下边缘暗部强度（厚度感） */
-  --edge-right-sh: 0.08;    /* 右边缘暗部强度 */
-  --edge-corner-tl: 0.16;   /* 左上角反射 */
-  --edge-corner-br: 0.12;   /* 右下角暗反射 */
+  --edge-top-hl: 0.12;      /* 上边缘高光强度 */
+  --edge-left-hl: 0.04;     /* 左边缘高光强度 */
+  --edge-bottom-sh: 0.08;   /* 下边缘暗部强度（厚度感） */
+  --edge-right-sh: 0.03;    /* 右边缘暗部强度 */
+  --edge-corner-tl: 0.07;   /* 左上角反射 */
+  --edge-corner-br: 0.06;   /* 右下角暗反射 */
 }
 body.dark .site-header.glassy.glassy {
-  --edge-top-hl: 0.16;
-  --edge-left-hl: 0.06;
-  --edge-bottom-sh: 0.22;
-  --edge-right-sh: 0.12;
-  --edge-corner-tl: 0.08;
-  --edge-corner-br: 0.16;
+  --edge-top-hl: 0.08;
+  --edge-left-hl: 0.03;
+  --edge-bottom-sh: 0.10;
+  --edge-right-sh: 0.06;
+  --edge-corner-tl: 0.04;
+  --edge-corner-br: 0.08;
 }
 .site-header.glassy.glassy::before {
   content: ""; position: absolute; inset: 0; z-index: 0;
   border-radius: inherit; pointer-events: none; display: block;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, var(--edge-top-hl)), rgba(255, 255, 255, 0) 20%),
-    linear-gradient(90deg, rgba(255, 255, 255, var(--edge-left-hl)), rgba(255, 255, 255, 0) 14%),
-    radial-gradient(130% 100% at 6% 0%, rgba(255, 255, 255, var(--edge-corner-tl)), rgba(255, 255, 255, 0) 44%);
+    linear-gradient(180deg, rgba(255, 255, 255, var(--edge-top-hl)), rgba(255, 255, 255, 0) 14%),
+    linear-gradient(90deg, rgba(255, 255, 255, var(--edge-left-hl)), rgba(255, 255, 255, 0) 10%),
+    radial-gradient(130% 100% at 6% 0%, rgba(255, 255, 255, var(--edge-corner-tl)), rgba(255, 255, 255, 0) 38%);
 }
 .site-header.glassy.glassy::after {
   content: ""; position: absolute; inset: 0; z-index: 0;
   border-radius: inherit; pointer-events: none;
   background:
-    linear-gradient(0deg, rgba(8, 12, 26, var(--edge-bottom-sh)), rgba(8, 12, 26, 0) 22%),
-    linear-gradient(270deg, rgba(8, 12, 26, var(--edge-right-sh)), rgba(8, 12, 26, 0) 14%),
-    radial-gradient(120% 90% at 96% 100%, rgba(8, 12, 26, var(--edge-corner-br)), rgba(8, 12, 26, 0) 42%);
+    linear-gradient(0deg, rgba(8, 12, 26, var(--edge-bottom-sh)), rgba(8, 12, 26, 0) 16%),
+    linear-gradient(270deg, rgba(8, 12, 26, var(--edge-right-sh)), rgba(8, 12, 26, 0) 10%),
+    radial-gradient(120% 90% at 96% 100%, rgba(8, 12, 26, var(--edge-corner-br)), rgba(8, 12, 26, 0) 36%);
 }
 .site-header .nav { position: relative; z-index: 1; } /* 文字/图标层永远在光影之上 */
 body.dark .site-header.glassy.glassy {
@@ -181,7 +183,7 @@ body.dark .site-header.glassy.glassy {
 }
 /* 折射态：仅 Chromium 由 JS 在位移图解码校验通过后挂类。
    顺序 = blur → saturate → 位移：位移作用于已柔化的背景（透镜弯折特征），
-   若位移在前会被 12px blur 稀释到上下边缘不可辨（lg2-s2 实测 top/bottom=0）。
+   若位移在前会被 blur 稀释到上下边缘不可辨（lg2-s2 实测 top/bottom=0）。
    Safari/Firefox 丢弃整条 url() 声明时回退下方 blur-only。 */
 .site-header.glassy.glassy.svg-refraction {
   -webkit-backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat)) url(#sdf-lens);
@@ -519,10 +521,11 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
     -webkit-backdrop-filter: blur(12px) saturate(1.6);
     backdrop-filter: blur(12px) saturate(1.6);
   }
-  /* 导航胶囊同样降级为 12px；折射类已被 JS 移除，保持透明无描边。 */
+  /* 导航胶囊同样降级为 7px 轻磨砂；折射类已被 JS 移除，保持透明无描边。
+     blur 过高会抹平背景细节，移动端同样要保住折射降级观感的可辨识度。 */
   .site-header.glassy:not(.svg-refraction) {
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(7px);
+    backdrop-filter: blur(7px);
   }
 }
 
