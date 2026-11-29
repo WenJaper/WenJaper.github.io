@@ -184,7 +184,9 @@ const REFRACTION = {
   bulge: 0.06,      // 极轻微中段隆起，避免硬边
   xGain: 1.05,      // 四边均衡：X 不再明显强于 Y
   yGain: 1.00,      // 修复上下边：与 X 同量级，不提高整体 strength
-  cornerGain: 1.20  // 圆角过渡自然，避免角部过冲
+  cornerGain: 1.20, // 圆角过渡自然，避免角部过冲
+  tangentGain: 0.50,   // 切向"枝条"延伸：沿边框向两端的横向位移（相对法向比例）
+  tangentGamma: 3.80   // 切向集中在贴边薄层（外层 ~10% 深度最强，向内快速衰减）
 };
 
 function setupHeaderRefraction() {
@@ -265,6 +267,24 @@ function setupHeaderRefraction() {
             fy = clamp(fy * REFRACTION.cornerGain, 0, 1);
           }
           ux = -nx * fx; uy = -ny * fy;  // 向内采样 = 边缘聚光放大
+          /* 切向"枝条"分量：光沿边框向两端延伸（树干向左右长出枝条）。
+             顶/底边带 → 水平分量（左半向左、右半向右，从中部向两端渐强）；
+             左/右边带 → 竖直分量（上半向上、下半向下）；
+             角部 → 法向旋转 90° 取远离中心一侧，与圆角走向衔接。
+             强度按 t^tangentGamma 集中在贴边薄层，避免摊薄法向折射主体。 */
+          const ft = Math.pow(t, REFRACTION.tangentGamma) * REFRACTION.tangentGain;
+          if (ft > 0.001) {
+            if (corner) {
+              let tx = -ny, ty = nx;
+              if (px * tx + py * ty < 0) { tx = -tx; ty = -ty; }
+              ux = clamp(ux + tx * ft, -1, 1);
+              uy = clamp(uy + ty * ft, -1, 1);
+            } else if (nx !== 0) {          // 左右边带：切向沿竖直
+              uy = clamp(uy + clamp(py / hh, -1, 1) * ft, -1, 1);
+            } else {                        // 顶底边带：切向沿水平
+              ux = clamp(ux + clamp(px / hw, -1, 1) * ft, -1, 1);
+            }
+          }
         }
         d[idx] = Math.round(127.5 + ux * 127.5);
         d[idx + 1] = Math.round(127.5 + uy * 127.5);
