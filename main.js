@@ -44,6 +44,37 @@ async function getJson(url) {
 function setupNavigation() {
   const toggle = $('#nav-toggle');
   const links = $('#nav-links');
+  const navEl = toggle.closest('.nav');
+  const headerEl = toggle.closest('.site-header');
+
+  /* 面板搬出 header（仅移动端）：祖先 .site-header 的 backdrop-filter 会形成
+     backdrop root，Chrome 实测其后代的 backdrop-filter 采样不到 header 矩形
+     之外的内容——面板悬浮在 header 下方，blur/折射完全失效（只剩 tint 白底）。
+     搬到 body 下 fixed 定位后毛玻璃与 SDF 折射正常。桌面搬回 .nav 行内布局。 */
+  const mobileMq = window.matchMedia('(max-width: 900px)');
+  const positionPanel = () => {
+    if (links.parentElement !== document.body) return;
+    const hr = headerEl.getBoundingClientRect();
+    // 等效于原 absolute left:0;right:0 + min-width:220 相对胶囊的几何
+    const w = Math.max(220, hr.width);
+    links.style.position = 'fixed';
+    links.style.top = `${hr.bottom + 8}px`;
+    links.style.left = `${hr.left}px`;
+    links.style.width = `${w}px`;
+    links.style.margin = '0';
+    links.style.zIndex = '49'; // 低于 header(50)，不遮三条杠；盖住页面内容
+  };
+  const applyPanelPlacement = () => {
+    if (mobileMq.matches) {
+      if (headerEl && links.parentElement === navEl) document.body.appendChild(links);
+      positionPanel();
+    } else if (links.parentElement !== navEl && navEl) {
+      navEl.insertBefore(links, toggle.nextSibling);
+      links.style.cssText = ''; // 清除 fixed 内联样式，回归桌面行内布局
+    }
+  };
+  applyPanelPlacement();
+  mobileMq.addEventListener('change', applyPanelPlacement);
 
   /* 水滴铺张原点：clip-path circle 从三条杠按钮中心扩散摊开。
      --drop-x/y = 按钮中心相对面板坐标（可为负值 = 按钮在面板上方），
@@ -67,16 +98,30 @@ function setupNavigation() {
 
   const openMenu = () => {
     setDropOrigin();
+    links.classList.remove('settled'); // 从完成态重新打开时先回到 full-circle 起点
     links.classList.add('open');
     toggle.setAttribute('aria-expanded', 'true');
     toggle.setAttribute('aria-label', '关闭菜单');
   };
 
   const closeMenu = () => {
+    // 两步收拢：先退 settled（clip: none → full circle，视觉无跳变），
+    // 强制 reflow 后再撤 .open，让水滴从满幅平滑收回按钮中心
+    links.classList.remove('settled');
+    void links.offsetWidth;
     links.classList.remove('open');
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', '打开菜单');
   };
+
+  // 铺张动画结束 → 挂 settled 移除 clip-path：阴影还原为正常矩形柔影，
+  // 规避部分浏览器 clip-path 不裁剪 box-shadow 造成的底部半圆深色晕
+  links.addEventListener('transitionend', (event) => {
+    if (event.target === links && event.propertyName === 'clip-path'
+      && links.classList.contains('open')) {
+      links.classList.add('settled');
+    }
+  });
 
   toggle.addEventListener('click', () => {
     if (links.classList.contains('open')) closeMenu();
@@ -84,6 +129,7 @@ function setupNavigation() {
   });
 
   window.addEventListener('resize', () => {
+    positionPanel();
     if (links.classList.contains('open')) setDropOrigin();
   }, { passive: true });
 
@@ -92,7 +138,9 @@ function setupNavigation() {
   });
 
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('.nav') && links.classList.contains('open')) closeMenu();
+    // 面板在移动端被搬到 body 下：点击面板自身不算"外部点击"
+    if (!event.target.closest('.nav') && !event.target.closest('.nav-links')
+      && links.classList.contains('open')) closeMenu();
   });
 
   document.addEventListener('keydown', (event) => {

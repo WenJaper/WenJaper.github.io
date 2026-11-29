@@ -536,11 +536,11 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
     position: absolute; top: calc(100% + 8px); left: 0; right: 0;
     min-width: 220px;
     flex-direction: column; align-items: stretch; gap: 4px;
-    /* 面板 tint 独立增强（0.24 → 0.55）：水滴铺张时保持透明玻璃透视，
-       完成态下菜单文字与背景内容（大标题等）保持可读对比 */
-    background: rgba(255, 255, 255, 0.55);
-    -webkit-backdrop-filter: blur(12px) saturate(1.6);
-    backdrop-filter: blur(12px) saturate(1.6);
+    /* 面板 tint/blur 独立增强：水滴铺张时保持透明玻璃透视，完成态下
+       背景超大标题被柔化为色块，菜单文字保持锐利可读 */
+    background: rgba(255, 255, 255, 0.62);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
     border: 1px solid var(--glass-line);
     border-radius: 16px;
     padding: 12px; box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
@@ -549,17 +549,25 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
     clip-path: circle(0px at var(--drop-x, 90%) var(--drop-y, 0px));
     transition: clip-path 560ms var(--ease-droplet), visibility 0s linear 560ms;
   }
-  body.dark .nav-links { background: rgba(24, 27, 36, 0.66); }
+  body.dark .nav-links { background: rgba(24, 27, 36, 0.72); }
   .nav-links.open {
     visibility: visible;
     clip-path: circle(var(--drop-r, 320px) at var(--drop-x, 90%) var(--drop-y, 0px));
     transition: clip-path 560ms var(--ease-droplet), visibility 0s;
   }
+  /* 铺张完成态（JS 在 transitionend 后挂 settled）：移除 clip-path。
+     原因：部分浏览器（iOS Safari 等）clip-path 不裁剪 box-shadow，阴影会从
+     水滴圆弧外露出形成"底部半圆深色晕"；移除 clip 后阴影还原为正常矩形柔影，
+     与桌面 Chrome 观感一致（Chrome 的 clip 会把阴影整块裁掉）。 */
+  .nav-links.open.settled {
+    clip-path: none;
+    transition: none;
+  }
   /* 菜单面板 SDF 折射（Chromium 由 JS 挂类）：位移 = blur → sat → 面板位移图，
      水滴铺张过程与完成态均为透明 + 光学环境折射的真液态玻璃 */
   .nav-links.menu-refraction {
-    -webkit-backdrop-filter: blur(12px) saturate(1.6) url(#sdf-lens-menu);
-    backdrop-filter: blur(12px) saturate(1.6) url(#sdf-lens-menu);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6) url(#sdf-lens-menu);
+    backdrop-filter: blur(18px) saturate(1.6) url(#sdf-lens-menu);
   }
   .nav-links a { padding: 10px 14px; }
   .nav-links .nav-cta { text-align: center; margin-top: 8px; }
