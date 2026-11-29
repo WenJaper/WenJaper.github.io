@@ -1,0 +1,264 @@
+{
+ "step": "s2-refraction",
+ "grid": {
+  "navRect": {
+   "x": 514,
+   "y": 14,
+   "w": 413,
+   "h": 51
+  },
+  "mat": {
+   "on": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-grid-mat-on.png",
+   "off": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-grid-mat-off.png"
+  },
+  "pure": {
+   "on": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-grid-pure-on.png",
+   "off": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-grid-pure-off.png"
+  },
+  "materialCmp": {
+   "top": {
+    "ratio": 0.0577,
+    "maxChannelDelta": 20
+   },
+   "centerH": {
+    "ratio": 0.0773,
+    "maxChannelDelta": 20
+   },
+   "bottom": {
+    "ratio": 0.0568,
+    "maxChannelDelta": 20
+   },
+   "left": {
+    "ratio": 0.2303,
+    "maxChannelDelta": 21
+   },
+   "centerV": {
+    "ratio": 0,
+    "maxChannelDelta": 0
+   },
+   "right": {
+    "ratio": 0.1622,
+    "maxChannelDelta": 17
+   },
+   "whole": {
+    "ratio": 0.0703,
+    "maxChannelDelta": 21
+   }
+  },
+  "pureCmp": {
+   "top": {
+    "ratio": 0.0244,
+    "maxChannelDelta": 219
+   },
+   "centerH": {
+    "ratio": 0.1079,
+    "maxChannelDelta": 208
+   },
+   "bottom": {
+    "ratio": 0.0286,
+    "maxChannelDelta": 219
+   },
+   "left": {
+    "ratio": 0.0763,
+    "maxChannelDelta": 223
+   },
+   "centerV": {
+    "ratio": 0,
+    "maxChannelDelta": 0
+   },
+   "right": {
+    "ratio": 0.0154,
+    "maxChannelDelta": 210
+   },
+   "whole": {
+    "ratio": 0.0674,
+    "maxChannelDelta": 223
+   }
+  },
+  "materialCmp2": {
+   "center": {
+    "ratio": 0,
+    "px": 0,
+    "maxChannelDelta": 0
+   },
+   "topEdge": {
+    "ratio": 0,
+    "px": 0,
+    "maxChannelDelta": 0
+   },
+   "bottomEdge": {
+    "ratio": 0,
+    "px": 0,
+    "maxChannelDelta": 0
+   },
+   "leftEdge": {
+    "ratio": 0.2759,
+    "px": 592,
+    "maxChannelDelta": 21
+   },
+   "rightEdge": {
+    "ratio": 0.1719,
+    "px": 369,
+    "maxChannelDelta": 17
+   }
+  },
+  "pureCmp2": {
+   "center": {
+    "ratio": 0.1239,
+    "px": 952,
+    "maxChannelDelta": 135
+   },
+   "topEdge": {
+    "ratio": 0.0175,
+    "px": 51,
+    "maxChannelDelta": 134
+   },
+   "bottomEdge": {
+    "ratio": 0.0244,
+    "px": 71,
+    "maxChannelDelta": 134
+   },
+   "leftEdge": {
+    "ratio": 0.0806,
+    "px": 173,
+    "maxChannelDelta": 223
+   },
+   "rightEdge": {
+    "ratio": 0.0252,
+    "px": 54,
+    "maxChannelDelta": 210
+   }
+  }
+ },
+ "blocks": {
+  "navRect": {
+   "x": 514,
+   "y": 14,
+   "w": 413,
+   "h": 51
+  },
+  "mat_": {
+   "on": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-blocks-mat-on.png",
+   "off": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-blocks-mat-off.png"
+  },
+  "pure": {
+   "on": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-blocks-pure-on.png",
+   "off": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-blocks-pure-off.png"
+  },
+  "materialCmp": {
+   "top": {
+    "ratio": 0.6987,
+    "maxChannelDelta": 34
+   },
+   "centerH": {
+    "ratio": 0.0414,
+    "maxChannelDelta": 26
+   },
+   "bottom": {
+    "ratio": 0.0194,
+    "maxChannelDelta": 11
+   },
+   "left": {
+    "ratio": 0.2454,
+    "maxChannelDelta": 37
+   },
+   "centerV": {
+    "ratio": 0.1642,
+    "maxChannelDelta": 22
+   },
+   "right": {
+    "ratio": 0.1987,
+    "maxChannelDelta": 34
+   },
+   "whole": {
+    "ratio": 0.182,
+    "maxChannelDelta": 37
+   }
+  },
+  "pureCmp": {
+   "top": {
+    "ratio": 0.153,
+    "maxChannelDelta": 217
+   },
+   "centerH": {
+    "ratio": 0.1147,
+    "maxChannelDelta": 23
+   },
+   "bottom": {
+    "ratio": 0.1222,
+    "maxChannelDelta": 222
+   },
+   "left": {
+    "ratio": 0.1147,
+    "maxChannelDelta": 222
+   },
+   "centerV": {
+    "ratio": 0.0588,
+    "maxChannelDelta": 222
+   },
+   "right": {
+    "ratio": 0.0607,
+    "maxChannelDelta": 209
+   },
+   "whole": {
+    "ratio": 0.1436,
+    "maxChannelDelta": 222
+   }
+  },
+  "materialCmp2": {
+   "center": {
+    "ratio": 0,
+    "px": 0,
+    "maxChannelDelta": 0
+   },
+   "topEdge": {
+    "ratio": 0.7252,
+    "px": 2114,
+    "maxChannelDelta": 22
+   },
+   "bottomEdge": {
+    "ratio": 0.0151,
+    "px": 44,
+    "maxChannelDelta": 11
+   },
+   "leftEdge": {
+    "ratio": 0.1659,
+    "px": 356,
+    "maxChannelDelta": 37
+   },
+   "rightEdge": {
+    "ratio": 0.1007,
+    "px": 216,
+    "maxChannelDelta": 34
+   }
+  },
+  "pureCmp2": {
+   "center": {
+    "ratio": 0.1997,
+    "px": 1535,
+    "maxChannelDelta": 212
+   },
+   "topEdge": {
+    "ratio": 0.1348,
+    "px": 393,
+    "maxChannelDelta": 212
+   },
+   "bottomEdge": {
+    "ratio": 0.1489,
+    "px": 434,
+    "maxChannelDelta": 222
+   },
+   "leftEdge": {
+    "ratio": 0.1025,
+    "px": 220,
+    "maxChannelDelta": 222
+   },
+   "rightEdge": {
+    "ratio": 0.0089,
+    "px": 19,
+    "maxChannelDelta": 209
+   }
+  }
+ },
+ "console": []
+}

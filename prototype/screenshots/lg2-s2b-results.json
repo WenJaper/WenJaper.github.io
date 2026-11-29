@@ -1,0 +1,63 @@
+{
+ "navRect": {
+  "x": 514,
+  "y": 14,
+  "w": 413,
+  "h": 51
+ },
+ "console": [],
+ "grid-matcmp": {
+  "topEdge": {
+   "ratio": 0,
+   "px": 0,
+   "max": 0
+  },
+  "center": {
+   "ratio": 0,
+   "px": 0,
+   "max": 0
+  },
+  "bottomEdge": {
+   "ratio": 0,
+   "px": 0,
+   "max": 0
+  },
+  "leftEdge": {
+   "ratio": 0,
+   "px": 0,
+   "max": 0
+  },
+  "rightEdge": {
+   "ratio": 0.2593,
+   "px": 70,
+   "max": 15
+  }
+ },
+ "blocks-matcmp": {
+  "topEdge": {
+   "ratio": 0.4365,
+   "px": 2962,
+   "max": 37
+  },
+  "center": {
+   "ratio": 0,
+   "px": 0,
+   "max": 0
+  },
+  "bottomEdge": {
+   "ratio": 0.0009,
+   "px": 6,
+   "max": 11
+  },
+  "leftEdge": {
+   "ratio": 0.4296,
+   "px": 116,
+   "max": 44
+  },
+  "rightEdge": {
+   "ratio": 0.2852,
+   "px": 77,
+   "max": 19
+  }
+ }
+}

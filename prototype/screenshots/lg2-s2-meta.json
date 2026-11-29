@@ -1,0 +1,36 @@
+{
+ "step": "s2-refraction",
+ "grid": {
+  "navRect": {
+   "x": 514,
+   "y": 14,
+   "w": 413,
+   "h": 51
+  },
+  "mat": {
+   "on": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-grid-mat-on.png",
+   "off": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-grid-mat-off.png"
+  },
+  "pure": {
+   "on": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-grid-pure-on.png",
+   "off": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-grid-pure-off.png"
+  }
+ },
+ "blocks": {
+  "navRect": {
+   "x": 514,
+   "y": 14,
+   "w": 413,
+   "h": 51
+  },
+  "mat_": {
+   "on": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-blocks-mat-on.png",
+   "off": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-blocks-mat-off.png"
+  },
+  "pure": {
+   "on": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-blocks-pure-on.png",
+   "off": "C:/Users/32886/Desktop/WenJasper/prototype/screenshots/lg2-s2-blocks-pure-off.png"
+  }
+ },
+ "console": []
+}

@@ -1,0 +1,56 @@
+{
+ "step": "s1-material",
+ "light": {
+  "state": {
+   "refract": true,
+   "bg": "rgba(255, 255, 255, 0.1)",
+   "bf": "url(\"#sdf-lens\") blur(12px) saturate(1.5)",
+   "border": "0px",
+   "shadow": "none",
+   "tintAlpha": "0.10",
+   "blur": "12px",
+   "sat": "1.5",
+   "adapt": "0.000",
+   "activeBg": "rgba(15, 23, 42, 0.12)"
+  },
+  "adaptScrolled": {
+   "refract": true,
+   "bg": "rgba(255, 255, 255, 0.16)",
+   "bf": "url(\"#sdf-lens\") blur(12px) saturate(1.5)",
+   "border": "0px",
+   "shadow": "none",
+   "tintAlpha": "0.10",
+   "blur": "12px",
+   "sat": "1.5",
+   "adapt": "0.060",
+   "activeBg": "rgba(15, 23, 42, 0.12)"
+  }
+ },
+ "dark": {
+  "state": {
+   "refract": true,
+   "bg": "rgba(10, 13, 20, 0.14)",
+   "bf": "url(\"#sdf-lens\") blur(12px) saturate(1.4)",
+   "border": "0px",
+   "shadow": "none",
+   "tintAlpha": "0.14",
+   "blur": "12px",
+   "sat": "1.4",
+   "adapt": "0.000",
+   "activeBg": "rgba(0, 0, 0, 0.32)"
+  },
+  "adaptScrolled": {
+   "refract": true,
+   "bg": "rgba(10, 13, 20, 0.24)",
+   "bf": "url(\"#sdf-lens\") blur(12px) saturate(1.4)",
+   "border": "0px",
+   "shadow": "none",
+   "tintAlpha": "0.14",
+   "blur": "12px",
+   "sat": "1.4",
+   "adapt": "0.100",
+   "activeBg": "rgba(0, 0, 0, 0.32)"
+  }
+ },
+ "console": []
+}

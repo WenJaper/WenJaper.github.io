@@ -1,0 +1,151 @@
+diff --git a/main.js b/main.js
+index e5fa74e..04e8356 100644
+--- a/main.js
++++ b/main.js
+@@ -417,7 +417,7 @@ function setupHeaderRefraction() {
+    正式站背景为 CSS 渐变 + SVG，Web 标准没有读取 backdrop 像素的 API，
+    因此无法照搬实验室的 getImageData 密度检测。这里改用内容侧信号：
+    在导航覆盖区取样，用 elementsFromPoint 判断下方是否为正文文字，
+-   按命中密度注入低上限底色（浅 0.16 / 深 0.24），SDF 位移场完全不变。
++   按命中密度注入低上限底色（与静态 tint 相加后：浅 ≤0.16 / 深 ≤0.24），SDF 位移场完全不变。
+    无文字经过时 alpha=0 —— 即实验室认可的纯位移对比模式。
+    这不是环境反射，也不冒充像素读取。 */
+ function setupNavTextAdapt() {
+@@ -428,7 +428,8 @@ function setupNavTextAdapt() {
+   const TEXTY = 'p,h1,h2,h3,h4,h5,h6,dd,dt,li,a,span,small,strong,em,blockquote';
+   let alpha = 0, target = 0, raf = 0;
+ 
+-  const cap = () => (document.body.classList.contains('dark') ? 0.24 : 0.16);
++  // 静态 tint 已占 0.10（浅）/ 0.14（深）；适配增量封顶使总 tint ≤0.16 / ≤0.24
++  const cap = () => (document.body.classList.contains('dark') ? 0.10 : 0.06);
+ 
+   const measure = () => {
+     const r = header.getBoundingClientRect();
+@@ -439,16 +440,18 @@ function setupNavTextAdapt() {
+         const y = r.top + (r.height * j) / 3;
+         const stack = document.elementsFromPoint(x, y);
+         total++;
++        // 穿透容器层找文字：只有到达背景层/根节点才终止。
++        // 旧逻辑遇到 .stats 等非文字容器即 break，导致统计卡经过时永远 0 命中。
+         for (const el of stack) {
+           if (header.contains(el)) continue;
++          if (el === document.documentElement || el === document.body) break;
+           if (el.classList && el.classList.contains('bg-scene')) break;
+-          if (el.matches && el.matches(TEXTY) && (el.textContent || '').trim().length > 2) hit++;
+-          break;
++          if (el.matches && el.matches(TEXTY) && (el.textContent || '').trim().length > 0) { hit++; break; }
+         }
+       }
+     }
+-    // 命中率 50% 即达到上限，避免底色过厚遮挡折射
+-    target = Math.min(cap(), (hit / total) * (cap() / 0.5));
++    // 命中率 35% 即达到上限，避免底色过厚遮挡折射
++    target = Math.min(cap(), (hit / total) * (cap() / 0.35));
+   };
+ 
+   const paint = () => {
+diff --git a/style.css b/style.css
+index d8ce818..b9e57fd 100644
+--- a/style.css
++++ b/style.css
+@@ -121,25 +121,71 @@ body.dark .glassy::before {
+     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+   }
+ }
+-/* 导航 V1 纯位移材质（搬运自实验室 material-lab-optics）：
+-   胶囊完全透明、无 tint / saturate / 描边 / 阴影 / 顶光；
+-   仅圆边与边框通过 SDF 位移场折射底图，中心严格不采样。
+-   --nav-adapt-alpha 由 JS 按导航下方真实文字密度注入（低上限），只保可读性，
+-   不改变位移场，也不是环境反射（CSS 背景无像素读取 API）。 */
++/* 导航 V1 玻璃材质（SDF 折射 + 适度柔化），任务书 v2 参数：
++   tint 0.08–0.16 / blur 10–16 / sat 1.2–1.6。背景可辨认、玻璃有轻微
++   自身色调，不再是实心胶囊；位移场仍只在边缘带，中心不采样。
++   --nav-adapt-alpha 由 JS 按导航下方真实文字密度注入（低上限），
++   与静态 tint 通过 calc 相加；总 tint 上限 0.16（浅）/ 0.24（深）。 */
+ .site-header.glassy.glassy {
+   --nav-adapt-alpha: 0;
+   --nav-adapt-rgb: 15, 23, 42;
+-  background: rgba(var(--nav-adapt-rgb), var(--nav-adapt-alpha));
++  --nav-tint-rgb: 255, 255, 255;
++  --nav-tint-alpha: 0.10;
++  --nav-blur: 12px;
++  --nav-sat: 1.5;
++  background: rgba(var(--nav-tint-rgb), calc(var(--nav-tint-alpha) + var(--nav-adapt-alpha)));
+   border: 0;
+   box-shadow: none;
+ }
+-.site-header.glassy.glassy::before { display: none; }
+-body.dark .site-header.glassy.glassy { --nav-adapt-rgb: 0, 0, 0; }
++/* ---------- 导航方向性边缘光影（iOS Liquid Glass 厚度感近似） ----------
++   六个独立参数，全部向内部平滑衰减；不参与折射、不覆盖文字（nav z-index:1）。
++   左上受光 / 右下背光，避免"贴上去的光斑"：gradient 覆盖整边并沿边衰减。 */
++.site-header.glassy.glassy {
++  --edge-top-hl: 0.30;      /* 上边缘高光强度 */
++  --edge-left-hl: 0.10;     /* 左边缘高光强度 */
++  --edge-bottom-sh: 0.16;   /* 下边缘暗部强度（厚度感） */
++  --edge-right-sh: 0.08;    /* 右边缘暗部强度 */
++  --edge-corner-tl: 0.16;   /* 左上角反射 */
++  --edge-corner-br: 0.12;   /* 右下角暗反射 */
++}
++body.dark .site-header.glassy.glassy {
++  --edge-top-hl: 0.16;
++  --edge-left-hl: 0.06;
++  --edge-bottom-sh: 0.22;
++  --edge-right-sh: 0.12;
++  --edge-corner-tl: 0.08;
++  --edge-corner-br: 0.16;
++}
++.site-header.glassy.glassy::before {
++  content: ""; position: absolute; inset: 0; z-index: 0;
++  border-radius: inherit; pointer-events: none; display: block;
++  background:
++    linear-gradient(180deg, rgba(255, 255, 255, var(--edge-top-hl)), rgba(255, 255, 255, 0) 20%),
++    linear-gradient(90deg, rgba(255, 255, 255, var(--edge-left-hl)), rgba(255, 255, 255, 0) 14%),
++    radial-gradient(130% 100% at 6% 0%, rgba(255, 255, 255, var(--edge-corner-tl)), rgba(255, 255, 255, 0) 44%);
++}
++.site-header.glassy.glassy::after {
++  content: ""; position: absolute; inset: 0; z-index: 0;
++  border-radius: inherit; pointer-events: none;
++  background:
++    linear-gradient(0deg, rgba(8, 12, 26, var(--edge-bottom-sh)), rgba(8, 12, 26, 0) 22%),
++    linear-gradient(270deg, rgba(8, 12, 26, var(--edge-right-sh)), rgba(8, 12, 26, 0) 14%),
++    radial-gradient(120% 90% at 96% 100%, rgba(8, 12, 26, var(--edge-corner-br)), rgba(8, 12, 26, 0) 42%);
++}
++.site-header .nav { position: relative; z-index: 1; } /* 文字/图标层永远在光影之上 */
++body.dark .site-header.glassy.glassy {
++  --nav-adapt-rgb: 0, 0, 0;
++  --nav-tint-rgb: 10, 13, 20;
++  --nav-tint-alpha: 0.14;
++  --nav-sat: 1.4;
++}
+ /* 折射态：仅 Chromium 由 JS 在位移图解码校验通过后挂类。
+-   纯 url() 滤镜、无 blur / saturate；Safari/Firefox 丢弃整条声明时回退下方 blur-only。 */
++   顺序 = blur → saturate → 位移：位移作用于已柔化的背景（透镜弯折特征），
++   若位移在前会被 12px blur 稀释到上下边缘不可辨（lg2-s2 实测 top/bottom=0）。
++   Safari/Firefox 丢弃整条 url() 声明时回退下方 blur-only。 */
+ .site-header.glassy.glassy.svg-refraction {
+-  -webkit-backdrop-filter: url(#sdf-lens);
+-  backdrop-filter: url(#sdf-lens);
++  -webkit-backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat)) url(#sdf-lens);
++  backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat)) url(#sdf-lens);
+ }
+ /* 完全不支持时回退为高不透明实色面板 */
+ .no-glass .glassy.glassy {
+@@ -162,12 +208,13 @@ body.dark .site-header.glassy.glassy { --nav-adapt-rgb: 0, 0, 0; }
+   background: rgba(255, 255, 255, 0.9);
+ }
+ .site-header.glassy { overflow: visible; } /* 下拉菜单不被玻璃裁剪 */
+-/* 无折射降级路径（Safari / Firefox / 移动端 / 资源校验失败）：透明胶囊改回
+-   blur-only，保证可读性；仍无 tint 描边阴影，仅在 @supports 内叠加模糊。 */
++/* 无折射降级路径（Safari / Firefox / 移动端 / 资源校验失败）：
++   blur-only + 同一套 tint / sat 参数，与折射态观感一致；
++   无描边阴影，仅在 @supports 内叠加模糊。 */
+ @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+   .site-header.glassy:not(.svg-refraction) {
+-    -webkit-backdrop-filter: blur(var(--glass-blur));
+-    backdrop-filter: blur(var(--glass-blur));
++    -webkit-backdrop-filter: blur(var(--nav-blur, var(--glass-blur))) saturate(var(--nav-sat, 1.4));
++    backdrop-filter: blur(var(--nav-blur, var(--glass-blur))) saturate(var(--nav-sat, 1.4));
+   }
+ }
+ .nav {

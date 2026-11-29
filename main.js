@@ -417,7 +417,7 @@ function setupHeaderRefraction() {
    正式站背景为 CSS 渐变 + SVG，Web 标准没有读取 backdrop 像素的 API，
    因此无法照搬实验室的 getImageData 密度检测。这里改用内容侧信号：
    在导航覆盖区取样，用 elementsFromPoint 判断下方是否为正文文字，
-   按命中密度注入低上限底色（浅 0.16 / 深 0.24），SDF 位移场完全不变。
+   按命中密度注入低上限底色（与静态 tint 相加后：浅 ≤0.16 / 深 ≤0.24），SDF 位移场完全不变。
    无文字经过时 alpha=0 —— 即实验室认可的纯位移对比模式。
    这不是环境反射，也不冒充像素读取。 */
 function setupNavTextAdapt() {
@@ -428,7 +428,8 @@ function setupNavTextAdapt() {
   const TEXTY = 'p,h1,h2,h3,h4,h5,h6,dd,dt,li,a,span,small,strong,em,blockquote';
   let alpha = 0, target = 0, raf = 0;
 
-  const cap = () => (document.body.classList.contains('dark') ? 0.24 : 0.16);
+  // 静态 tint 已占 0.10（浅）/ 0.14（深）；适配增量封顶使总 tint ≤0.16 / ≤0.24
+  const cap = () => (document.body.classList.contains('dark') ? 0.10 : 0.06);
 
   const measure = () => {
     const r = header.getBoundingClientRect();
@@ -439,16 +440,18 @@ function setupNavTextAdapt() {
         const y = r.top + (r.height * j) / 3;
         const stack = document.elementsFromPoint(x, y);
         total++;
+        // 穿透容器层找文字：只有到达背景层/根节点才终止。
+        // 旧逻辑遇到 .stats 等非文字容器即 break，导致统计卡经过时永远 0 命中。
         for (const el of stack) {
           if (header.contains(el)) continue;
+          if (el === document.documentElement || el === document.body) break;
           if (el.classList && el.classList.contains('bg-scene')) break;
-          if (el.matches && el.matches(TEXTY) && (el.textContent || '').trim().length > 2) hit++;
-          break;
+          if (el.matches && el.matches(TEXTY) && (el.textContent || '').trim().length > 0) { hit++; break; }
         }
       }
     }
-    // 命中率 50% 即达到上限，避免底色过厚遮挡折射
-    target = Math.min(cap(), (hit / total) * (cap() / 0.5));
+    // 命中率 35% 即达到上限，避免底色过厚遮挡折射
+    target = Math.min(cap(), (hit / total) * (cap() / 0.35));
   };
 
   const paint = () => {

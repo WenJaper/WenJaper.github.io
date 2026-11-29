@@ -1,0 +1,56 @@
+{
+ "grid2": {
+  "topEdge": {
+   "ratio": 0.033,
+   "px": 224,
+   "max": 12
+  },
+  "center": {
+   "ratio": 0,
+   "px": 0,
+   "max": 0
+  },
+  "bottomEdge": {
+   "ratio": 0.0003,
+   "px": 2,
+   "max": 9
+  },
+  "leftEdge": {
+   "ratio": 0,
+   "px": 0,
+   "max": 0
+  },
+  "rightEdge": {
+   "ratio": 0.2222,
+   "px": 60,
+   "max": 14
+  }
+ },
+ "blocks2": {
+  "topEdge": {
+   "ratio": 0.3709,
+   "px": 2517,
+   "max": 25
+  },
+  "center": {
+   "ratio": 0,
+   "px": 0,
+   "max": 0
+  },
+  "bottomEdge": {
+   "ratio": 0.4185,
+   "px": 2840,
+   "max": 43
+  },
+  "leftEdge": {
+   "ratio": 0.4111,
+   "px": 111,
+   "max": 43
+  },
+  "rightEdge": {
+   "ratio": 0.3778,
+   "px": 102,
+   "max": 41
+  }
+ }
+}
