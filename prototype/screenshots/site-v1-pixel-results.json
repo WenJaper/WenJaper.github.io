@@ -1,0 +1,44 @@
+{
+  "rect": {
+    "x": 515,
+    "y": 14,
+    "w": 411,
+    "h": 51
+  },
+  "diff": {
+    "whole": {
+      "ratio": 0.1461,
+      "maxChannelDelta": 255,
+      "pixels": 20961
+    },
+    "top": {
+      "ratio": 0.2736,
+      "maxChannelDelta": 255,
+      "pixels": 6165
+    },
+    "bottom": {
+      "ratio": 0.0748,
+      "maxChannelDelta": 255,
+      "pixels": 6165
+    },
+    "left": {
+      "ratio": 0.1337,
+      "maxChannelDelta": 255,
+      "pixels": 1122
+    },
+    "right": {
+      "ratio": 0.1542,
+      "maxChannelDelta": 254,
+      "pixels": 1122
+    },
+    "center": {
+      "ratio": 0,
+      "maxChannelDelta": 1,
+      "pixels": 2475
+    }
+  },
+  "screenshots": [
+    "site-v1-pixel-refract-on.png",
+    "site-v1-pixel-refract-off.png"
+  ]
+}

@@ -229,3 +229,64 @@ background rgba(15,23,42,0.12)`、`backdropFilter blur(5px)`。无描边、无�
 - 改动文件：`prototype/material-lab-optics.html`、`material-lab-optics.css`、`material-lab-optics.js`、本报告与截图。
 - 提交：仅暂存并提交 prototype 光学实验相关文件，commit message `prototype: refine liquid glass to edge-only pure displacement`；SHA 见 `git log`。
 - 回滚：撤销该提交即可；`index.html` / `main.js` / `style.css` 的本轮前既有改动未被触碰。
+
+---
+
+# 10. Round 2 · Step 1：上下边缘折射修复
+
+## 10.1 Step 0 Git 基线（执行前核对）
+
+- 分支：`fix/liquid-glass-local-repair`；HEAD / Round 1b：`c37ace5f91893e8b984cee5c7a7eaa9a43600f7f`
+- 上游：`origin/fix/liquid-glass-contract-2026-11-29`，**ahead 1 / behind 0**
+- 工作区：不干净。`index.html` / `main.js` / `style.css` 有本轮前既有改动（+202 / -48），大量未跟踪文件；暂存区为空。
+- 处理：这些改动全部保留；本步只改 `prototype/material-lab-optics.js`，不混入正式站提交。8091 服务被用户取消，未重启/重试；改用新端口 **8092**。
+
+## 10.2 根因与修复
+
+检查项与结论：
+
+- `feDisplacementMap`：`in=SourceGraphic`、`in2=map`、`scale=28`、R/G 通道、margin 48 —— 配置正确，不是越界黑边。
+- SDF 距离场与 padding：四边对称，中心 `dist < -band` 时 `ux=uy=0` —— 正确。
+- **根因 1**：`xGain 1.15` / `yGain 0.55`，Y 方向最大位移只有 X 的一半（约 7.7px vs 14px），上下边天然偏弱。
+- **根因 2**：原色块测试夹具在导航高度内是纵向纯色，没有横向高对比特征，无法暴露 Y 位移；不是渲染失效。
+
+修复（未提高 `strength`，仍为 14px）：
+
+| 参数 | Round 1b | Step 1 |
+|---|---|---|
+| `xGain` | 1.15 | **1.05** |
+| `yGain` | 0.55 | **1.00** |
+| `cornerGain` | 1.28 | **1.20** |
+| `strength` / `band` / `γ` | 14 / 17px / 2.20 | 不变 |
+
+同时在色块测试夹具中加入两条横向高对比带（stage y=18、y=64），四版本共用，只用于让上下位移可观察。
+
+## 10.3 六剖面真实测量（隔离导航内容与滚动）
+
+水平剖面的 X 取胶囊中段 39%–62%，垂直剖面的 Y 取中段 45%–55%，避免四边互相污染。数据为 V0/V1 纯位移对比模式：
+
+| 场景 | 上缘比例 / 最大通道差 | 中心比例 | 下缘比例 / 最大通道差 | 左缘 | 右缘 |
+|---|---|---|---|---|---|
+| 网格·浅 | **7.98% / 193** | **0%** | 0%（见下注） | 0% | **5.37% / 148** |
+| 网格·深 | **8.16% / 183** | **0%** | 0% | 0% | **5.37% / 134** |
+| 色块·浅 | **33.33% / 153** | **0%** | **25.00% / 153** | 0% | 0% |
+| 色块·深 | **33.33% / 212** | **0%** | **25.00% / 212** | 0% | 0% |
+
+- 色块夹具的横带同时贴近上下边界，**上下均为 25%–33%，中心恒为 0**，证明四边均衡且中心透明。
+- 网格下缘为 0 是测量位置问题：24px 网格线恰好落在 nav 下边界（stage y≈72，nav 下缘≈72.6），位移后离开所取带内；色块夹具已补足下缘证明。
+- 网格左缘为 0 同样是竖线相位落在中段剖面之外；右缘 5.37% 且最大通道差 148，E4 目检可见弯折。
+- 控制台 error/warning：0。
+
+## 10.4 截图与 diff
+
+- 网格 V0/V1、色块 V0/V1（浅/深，常规 + 对比模式）：`prototype/screenshots/optics-r2-s1-*.png`
+- 四边裁切：`optics-r2-s1-blocks-{top,bottom,left,right}-edge.png`、`optics-r2-s1-grid-{top,bottom,left,right}-edge.png`
+- 原始指标：`prototype/screenshots/optics-r2-s1-results.json`
+- 代码 diff：`prototype/screenshots/optics-r2-s1-step1.patch`（31 行，仅 `material-lab-optics.js`，+9/-4）
+- 本地 HTTP：**http://127.0.0.1:8092/material-lab-optics.html**
+
+## 10.5 结论与本步边界
+
+PASS：中心仍零位移；上下边缘在受控夹具下均有真实背景位移且对称；无黑边/断裂；文字未因导航自身位移变形；纯位移模式保留。
+
+按增量纪律，**本步暂不进入 Step 2**；等待对上下边缘证据的审查后再实现区块切换光学增强。本步未提交、未推送、未改正式站。

@@ -1,0 +1,296 @@
+{
+  "url": "http://127.0.0.1:8092/material-lab-optics.html",
+  "console": [],
+  "scenes": {
+    "grid-light": {
+      "navRect": {
+        "x": 513.625,
+        "y": 179.765625,
+        "w": 412.75,
+        "h": 57.546875
+      },
+      "horizontal": {
+        "top": {
+          "diff": 90,
+          "total": 1128,
+          "ratio": 0.0798,
+          "maxChannelDelta": 193
+        },
+        "center": {
+          "diff": 0,
+          "total": 564,
+          "ratio": 0,
+          "maxChannelDelta": 9
+        },
+        "bottom": {
+          "diff": 0,
+          "total": 1504,
+          "ratio": 0,
+          "maxChannelDelta": 8
+        }
+      },
+      "vertical": {
+        "left": {
+          "diff": 0,
+          "total": 540,
+          "ratio": 0,
+          "maxChannelDelta": 8
+        },
+        "center": {
+          "diff": 0,
+          "total": 564,
+          "ratio": 0,
+          "maxChannelDelta": 9
+        },
+        "right": {
+          "diff": 29,
+          "total": 540,
+          "ratio": 0.0537,
+          "maxChannelDelta": 148
+        }
+      },
+      "whole": {
+        "diff": 669,
+        "total": 18864,
+        "ratio": 0.0355,
+        "maxChannelDelta": 214
+      }
+    },
+    "grid-dark": {
+      "navRect": {
+        "x": 513.625,
+        "y": 179.765625,
+        "w": 412.75,
+        "h": 57.546875
+      },
+      "horizontal": {
+        "top": {
+          "diff": 92,
+          "total": 1128,
+          "ratio": 0.0816,
+          "maxChannelDelta": 183
+        },
+        "center": {
+          "diff": 0,
+          "total": 564,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        },
+        "bottom": {
+          "diff": 0,
+          "total": 1504,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        }
+      },
+      "vertical": {
+        "left": {
+          "diff": 0,
+          "total": 540,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        },
+        "center": {
+          "diff": 0,
+          "total": 564,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        },
+        "right": {
+          "diff": 29,
+          "total": 540,
+          "ratio": 0.0537,
+          "maxChannelDelta": 134
+        }
+      },
+      "whole": {
+        "diff": 673,
+        "total": 18864,
+        "ratio": 0.0357,
+        "maxChannelDelta": 202
+      }
+    },
+    "blocks-light": {
+      "navRect": {
+        "x": 513.625,
+        "y": 179.765625,
+        "w": 412.75,
+        "h": 57.546875
+      },
+      "horizontal": {
+        "top": {
+          "diff": 376,
+          "total": 1128,
+          "ratio": 0.3333,
+          "maxChannelDelta": 153
+        },
+        "center": {
+          "diff": 0,
+          "total": 564,
+          "ratio": 0,
+          "maxChannelDelta": 9
+        },
+        "bottom": {
+          "diff": 376,
+          "total": 1504,
+          "ratio": 0.25,
+          "maxChannelDelta": 153
+        }
+      },
+      "vertical": {
+        "left": {
+          "diff": 0,
+          "total": 540,
+          "ratio": 0,
+          "maxChannelDelta": 9
+        },
+        "center": {
+          "diff": 0,
+          "total": 564,
+          "ratio": 0,
+          "maxChannelDelta": 9
+        },
+        "right": {
+          "diff": 0,
+          "total": 540,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        }
+      },
+      "whole": {
+        "diff": 3016,
+        "total": 18864,
+        "ratio": 0.1599,
+        "maxChannelDelta": 231
+      }
+    },
+    "blocks-dark": {
+      "navRect": {
+        "x": 513.625,
+        "y": 179.765625,
+        "w": 412.75,
+        "h": 57.546875
+      },
+      "horizontal": {
+        "top": {
+          "diff": 376,
+          "total": 1128,
+          "ratio": 0.3333,
+          "maxChannelDelta": 212
+        },
+        "center": {
+          "diff": 0,
+          "total": 564,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        },
+        "bottom": {
+          "diff": 376,
+          "total": 1504,
+          "ratio": 0.25,
+          "maxChannelDelta": 212
+        }
+      },
+      "vertical": {
+        "left": {
+          "diff": 0,
+          "total": 540,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        },
+        "center": {
+          "diff": 0,
+          "total": 564,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        },
+        "right": {
+          "diff": 0,
+          "total": 540,
+          "ratio": 0,
+          "maxChannelDelta": 0
+        }
+      },
+      "whole": {
+        "diff": 3016,
+        "total": 18864,
+        "ratio": 0.1599,
+        "maxChannelDelta": 227
+      }
+    }
+  },
+  "screenshots": [
+    "optics-r2-s1-grid-light-v0-proof.png",
+    "optics-r2-s1-grid-light-v1-proof.png",
+    "optics-r2-s1-grid-light-v0.png",
+    "optics-r2-s1-grid-light-v1.png",
+    "optics-r2-s1-grid-top-edge.png",
+    "optics-r2-s1-grid-bottom-edge.png",
+    "optics-r2-s1-grid-left-edge.png",
+    "optics-r2-s1-grid-right-edge.png",
+    "optics-r2-s1-grid-dark-v0-proof.png",
+    "optics-r2-s1-grid-dark-v1-proof.png",
+    "optics-r2-s1-grid-dark-v0.png",
+    "optics-r2-s1-grid-dark-v1.png",
+    "optics-r2-s1-blocks-light-v0-proof.png",
+    "optics-r2-s1-blocks-light-v1-proof.png",
+    "optics-r2-s1-blocks-light-v0.png",
+    "optics-r2-s1-blocks-light-v1.png",
+    "optics-r2-s1-blocks-top-edge.png",
+    "optics-r2-s1-blocks-bottom-edge.png",
+    "optics-r2-s1-blocks-left-edge.png",
+    "optics-r2-s1-blocks-right-edge.png",
+    "optics-r2-s1-blocks-dark-v0-proof.png",
+    "optics-r2-s1-blocks-dark-v1-proof.png",
+    "optics-r2-s1-blocks-dark-v0.png",
+    "optics-r2-s1-blocks-dark-v1.png"
+  ],
+  "params": {
+    "margin": 48,
+    "strength": 14,
+    "bandRatio": 0.3,
+    "bandMin": 14,
+    "bandMax": 22,
+    "gamma": 2.2,
+    "bulge": 0.06,
+    "xGain": 1.05,
+    "yGain": 1,
+    "cornerGain": 1.2
+  },
+  "runtime": {
+    "mapBuildMs": 22,
+    "mapBytes": 24498,
+    "mapSize": "507×152",
+    "filterRegion": "-48, -48, 507, 152",
+    "envSampleMs": 0.39999999944120646,
+    "env": {
+      "available": true,
+      "top": [
+        116,
+        149,
+        97
+      ],
+      "left": [
+        113,
+        98,
+        32
+      ],
+      "right": [
+        221,
+        222,
+        225
+      ],
+      "center": [
+        76,
+        190,
+        101
+      ]
+    },
+    "frameMs": 16.69999999999999,
+    "viewport": "1200×460",
+    "dpr": 1,
+    "adaptAlpha": 0,
+    "adaptDensity": null,
+    "textScroll": 0
+  }
+}

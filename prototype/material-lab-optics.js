@@ -16,9 +16,9 @@
     bandMax: 22,
     gamma: 2.20,       // t^gamma：位移强烈集中在边界，中心近零
     bulge: 0.06,       // 极轻微中段隆起，避免硬边
-    xGain: 1.15,       // X 方向略强于 Y
-    yGain: 0.55,
-    cornerGain: 1.28   // 圆角处位移稍强
+    xGain: 1.05,       // 四边均衡：X 不再明显强于 Y
+    yGain: 1.00,       // 修复上下边：与 X 同量级，不提高整体 strength
+    cornerGain: 1.20   // 圆角过渡自然，避免角部过冲
   };
 
   var state = { version: 'v0', scene: 'grid', theme: 'light', proof: false };
@@ -203,7 +203,12 @@
         ctx.fillStyle = palette[(j + 2) % palette.length];
         ctx.fillRect(bx2, h / 2, 180, h / 2);
       }
-      caption.textContent = '高对比色块 · 检查边缘折射与色彩混合';
+      /* 原色块在导航高度内是纵向纯色，无法暴露上下位移；加两条高对比横带作为测试夹具。
+         四版本共用，不参与 V0/V1 差异，只让 Y 方向位移可观察。 */
+      ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+      ctx.fillRect(0, 18, w, 5);
+      ctx.fillRect(0, 64, w, 5);
+      caption.textContent = '高对比色块 · 含横向高对比带（检查四边折射与色彩混合）';
     } else {
       caption.textContent = '站点原始背景 · CSS 渐变 + 电路线（无像素读取）';
     }

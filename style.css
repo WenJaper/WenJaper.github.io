@@ -121,13 +121,25 @@ body.dark .glassy::before {
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   }
 }
-/* 导航折射增强类：仅 Chromium、由 JS 在滤镜节点就绪后挂到 header 元素本身。
-   扩散由滤镜内部的 feGaussianBlur(stdDeviation=16) 承担，与 blur-only 态视觉一致，
-   因此 ON/OFF 的唯一差异 = SDF 边缘位移。双层降级：本条声明在 Safari/Firefox
-   被整条丢弃时，上方基础 blur-only 仍生效。 */
-.site-header.svg-refraction {
-  -webkit-backdrop-filter: url(#sdf-lens) saturate(var(--glass-sat));
-  backdrop-filter: url(#sdf-lens) saturate(var(--glass-sat));
+/* 导航 V1 纯位移材质（搬运自实验室 material-lab-optics）：
+   胶囊完全透明、无 tint / saturate / 描边 / 阴影 / 顶光；
+   仅圆边与边框通过 SDF 位移场折射底图，中心严格不采样。
+   --nav-adapt-alpha 由 JS 按导航下方真实文字密度注入（低上限），只保可读性，
+   不改变位移场，也不是环境反射（CSS 背景无像素读取 API）。 */
+.site-header.glassy.glassy {
+  --nav-adapt-alpha: 0;
+  --nav-adapt-rgb: 15, 23, 42;
+  background: rgba(var(--nav-adapt-rgb), var(--nav-adapt-alpha));
+  border: 0;
+  box-shadow: none;
+}
+.site-header.glassy.glassy::before { display: none; }
+body.dark .site-header.glassy.glassy { --nav-adapt-rgb: 0, 0, 0; }
+/* 折射态：仅 Chromium 由 JS 在位移图解码校验通过后挂类。
+   纯 url() 滤镜、无 blur / saturate；Safari/Firefox 丢弃整条声明时回退下方 blur-only。 */
+.site-header.glassy.glassy.svg-refraction {
+  -webkit-backdrop-filter: url(#sdf-lens);
+  backdrop-filter: url(#sdf-lens);
 }
 /* 完全不支持时回退为高不透明实色面板 */
 .no-glass .glassy.glassy {
@@ -150,13 +162,12 @@ body.dark .glassy::before {
   background: rgba(255, 255, 255, 0.9);
 }
 .site-header.glassy { overflow: visible; } /* 下拉菜单不被玻璃裁剪 */
+/* 无折射降级路径（Safari / Firefox / 移动端 / 资源校验失败）：透明胶囊改回
+   blur-only，保证可读性；仍无 tint 描边阴影，仅在 @supports 内叠加模糊。 */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .site-header.glassy {
-    background: var(--glass-bg);
-    border-color: var(--glass-line);
-    box-shadow:
-      0 12px 32px rgba(15, 23, 42, 0.14),
-      inset 0 -10px 24px -18px var(--glass-occlusion);
+  .site-header.glassy:not(.svg-refraction) {
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
   }
 }
 .nav {
@@ -172,10 +183,16 @@ body.dark .glassy::before {
   transition: color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 .nav-links a:hover { color: var(--ink); background: rgba(15, 23, 42, 0.06); }
-/* 选中态 = 实验室导航的深色 pill（CTA 是主色 pill，不参与换肤） */
+/* 选中态 = 实验室 V1 深色磨砂 pill：底色略深 + blur(5px)，无描边无阴影。
+   CTA 是主色 pill，不参与换肤。 */
 .nav-links a.active:not(.nav-cta) {
-  color: #fff; background: rgba(15, 23, 42, 0.88);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.28);
+  color: var(--ink); background: rgba(15, 23, 42, 0.12);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+body.dark .nav-links a.active:not(.nav-cta) {
+  color: var(--ink); background: rgba(0, 0, 0, 0.32);
 }
 .nav-links .nav-cta {
   color: #fff; background: var(--primary); padding: 8px 18px;
@@ -193,6 +210,10 @@ body.dark .glassy::before {
   background: radial-gradient(circle, rgba(99, 102, 241, 0.13), transparent 68%);
 }
 .hero .container { position: relative; z-index: 1; }
+/* 主题控件吸附态：其宿主 hero-grid 原为 z-index:1，与后面的 .stats 同级同层，
+   导致 fixed 的主题控件被统计卡片遮挡。吸附时把宿主提到 2（仍低于 nav 的 50），
+   让控件盖住普通内容，不改变 DOM 结构与流式布局。 */
+.hero .container.nav-docked-host { z-index: 2; }
 .hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; align-items: center; gap: 56px; }
 .eyebrow, .section-index {
   font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em;
@@ -225,23 +246,16 @@ body.dark .glassy::before {
 .socials a:hover { color: var(--primary); }
 .socials svg { width: 20px; height: 20px; fill: currentColor; }
 
-.hero-visual { position: relative; display: grid; place-items: center; }
-.avatar-ring {
-  width: min(360px, 80vw); aspect-ratio: 1; padding: 10px;
-  border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent));
-  box-shadow: 0 30px 60px rgba(79, 70, 229, 0.18);
-  animation: float 7s ease-in-out infinite;
-}
-.avatar-ring img { width: 100%; height: 100%; border-radius: 50%; background: #fff; object-fit: cover; }
+/* 首屏右侧状态列：持续构建状态 + 深色模式开关，垂直堆叠居中（原大头像已移除） */
+.hero-visual { position: relative; display: grid; place-items: center; gap: 16px; }
 .status-card {
-  position: absolute; right: 2%; bottom: 5%;
   display: flex; align-items: center; gap: 10px;
   background: var(--surface); border: 1px solid var(--line);
   border-radius: 999px; padding: 10px 18px; font-size: 0.85rem; font-weight: 600;
   box-shadow: var(--shadow);
 }
 .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14); }
-.theme-control { display: flex; justify-content: center; margin-top: 20px; }
+.theme-control { display: flex; justify-content: center; }
 .theme-toggle {
   display: inline-flex; align-items: center; gap: 10px;
   padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px;
@@ -263,12 +277,29 @@ body.dark .glassy::before {
 .theme-toggle[aria-pressed="true"] .theme-toggle-track { background: var(--primary); }
 .theme-toggle[aria-pressed="true"] .theme-toggle-thumb { transform: translateX(16px); }
 body.dark .theme-toggle { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
+
+/* ---------- 深色模式控制器·滚动吸附（二号控制单元） ----------
+   同一 DOM 节点切换定位：滚出首屏后 fixed 贴靠主导航右侧（桌面），
+   窄屏/触屏停靠左下角（避开导航下拉菜单区与右下角回顶按钮）。
+   不复制节点、不重复绑定；由 IntersectionObserver 侦测，无高频滚动监听。 */
+.theme-control.docked {
+  position: fixed; z-index: 50;
+  transition: top 0.38s cubic-bezier(0.32, 0.72, 0, 1), left 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.theme-control.docked.docked-compact {
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transition: none;
+  animation: dock-compact-in 0.3s ease-out;
+}
+@keyframes dock-compact-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
 body.dark .nav-links a:hover { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
 body.dark .section-muted {
   background: linear-gradient(180deg, rgba(17, 20, 28, 0.55), rgba(17, 20, 28, 0.12));
 }
 body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
-@keyframes float { 50% { transform: translateY(-10px); } }
 
 .stats {
   display: grid; grid-template-columns: repeat(3, 1fr);
@@ -428,9 +459,8 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
   .hero-grid { grid-template-columns: 1fr; gap: 44px; text-align: center; }
   .hero-desc { margin-inline: auto; }
   .hero-actions, .socials { justify-content: center; }
-  .hero-visual { order: -1; }
-  .avatar-ring { width: min(260px, 62vw); }
-  .status-card { right: 12%; }
+  .hero-visual { gap: 14px; }
+  /* 状态卡与主题开关保持流内堆叠（此前 B2 修复的绝对定位重叠问题随头像移除一并消解） */
   .about-grid { grid-template-columns: 1fr; gap: 24px; }
   .skill-grid, .project-grid { grid-template-columns: repeat(2, 1fr); }
   .section { padding: 76px 0; }
@@ -441,6 +471,11 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
   .glassy.glassy {
     -webkit-backdrop-filter: blur(12px) saturate(1.6);
     backdrop-filter: blur(12px) saturate(1.6);
+  }
+  /* 导航胶囊同样降级为 12px；折射类已被 JS 移除，保持透明无描边。 */
+  .site-header.glassy:not(.svg-refraction) {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
 }
 
@@ -459,5 +494,4 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .reveal { opacity: 1; transform: none; }
-  .avatar-ring { animation: none !important; }
 }

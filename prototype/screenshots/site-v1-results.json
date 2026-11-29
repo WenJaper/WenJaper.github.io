@@ -1,0 +1,160 @@
+{
+  "base": "http://127.0.0.1:8093/index.html",
+  "chromium": {
+    "state": {
+      "sdfState": "active",
+      "sdfReason": null,
+      "hasRefraction": true,
+      "filterChildren": [
+        "feImage",
+        "feDisplacementMap"
+      ],
+      "filterScale": "28",
+      "filterIn": "SourceGraphic",
+      "hasFeGaussianBlur": false,
+      "backdrop": "url(\"#sdf-lens\")",
+      "navBg": "rgba(15, 23, 42, 0)",
+      "navBorder": "0px",
+      "navShadow": "none",
+      "navBefore": "none",
+      "activeBg": "rgba(15, 23, 42, 0.12)",
+      "activeFilter": "blur(5px)",
+      "activeShadow": "none",
+      "navRect": {
+        "x": 514.625,
+        "y": 14,
+        "w": 410.75,
+        "h": 51
+      }
+    },
+    "dark": {
+      "dark": true,
+      "navBg": "rgba(0, 0, 0, 0)",
+      "hasRefraction": true,
+      "sdfState": "active"
+    },
+    "scroll": [
+      {
+        "scene": "stats",
+        "scrollY": 492,
+        "navZ": "50",
+        "ctrlZ": "50",
+        "ctrlPosition": "fixed",
+        "ctrlDocked": true,
+        "ctrlRect": {
+          "x": 937,
+          "y": 17,
+          "w": 140,
+          "h": 46
+        },
+        "navRect": {
+          "x": 515,
+          "y": 14,
+          "w": 411,
+          "h": 51
+        },
+        "ctrlVisible": true,
+        "ctrlHit": "self"
+      },
+      {
+        "scene": "hero-visual",
+        "scrollY": 190,
+        "navZ": "50",
+        "ctrlZ": "auto",
+        "ctrlPosition": "static",
+        "ctrlDocked": false,
+        "ctrlRect": {
+          "x": 965,
+          "y": 151,
+          "w": 140,
+          "h": 46
+        },
+        "navRect": {
+          "x": 515,
+          "y": 14,
+          "w": 411,
+          "h": 51
+        },
+        "ctrlVisible": true,
+        "ctrlHit": "self"
+      },
+      {
+        "scene": "about",
+        "scrollY": 617,
+        "navZ": "50",
+        "ctrlZ": "50",
+        "ctrlPosition": "fixed",
+        "ctrlDocked": true,
+        "ctrlRect": {
+          "x": 937,
+          "y": 17,
+          "w": 140,
+          "h": 46
+        },
+        "navRect": {
+          "x": 515,
+          "y": 14,
+          "w": 411,
+          "h": 51
+        },
+        "ctrlVisible": true,
+        "ctrlHit": "self"
+      }
+    ],
+    "textAdapt": {
+      "alpha": "0.160",
+      "adapted": true,
+      "scrollY": 797
+    },
+    "resize": {
+      "hasRefraction": true,
+      "sdfState": "active",
+      "navW": 411
+    },
+    "overflow": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false
+    },
+    "navClick": {
+      "scrollY": 641,
+      "active": "关于"
+    },
+    "reducedMotion": {
+      "hasRefraction": true,
+      "alpha": "0.000",
+      "ctrlTransition": "1e-05s",
+      "bodyTransition": "1e-05s"
+    },
+    "mobile": {
+      "hasRefraction": false,
+      "sdfState": "suspended",
+      "backdrop": "blur(12px)",
+      "navW": 117,
+      "overflow": false,
+      "navToggleVisible": true
+    },
+    "console": []
+  },
+  "firefox": {
+    "hasRefraction": false,
+    "sdfState": null,
+    "backdrop": "blur(16px)",
+    "navBg": "rgba(15, 23, 42, 0)",
+    "navVisible": true,
+    "activeText": "首页",
+    "console": []
+  },
+  "notes": [],
+  "screenshots": [
+    "site-v1-light-top.png",
+    "site-v1-dark-top.png",
+    "site-v1-scroll-stats.png",
+    "site-v1-scroll-hero-visual.png",
+    "site-v1-scroll-about.png",
+    "site-v1-text-adapt.png",
+    "site-v1-reduced-motion.png",
+    "site-v1-mobile-390.png",
+    "site-v1-firefox-top.png"
+  ]
+}

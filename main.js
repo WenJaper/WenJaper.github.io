@@ -6,7 +6,8 @@
    - 控制层（导航 / 幽灵按钮 / 状态卡 / 回顶）使用 .glassy 液态玻璃；
      内容层（统计 / 技能 / 作品 / 联系）保持实色卡片。
    - 降级链路：不支持 backdrop-filter → .no-glass 实色；
-     Chromium → header 挂 .svg-refraction 叠加 SDF 折射（唯一折射件）；
+     Chromium → 结构检测 + 位移图生成校验 + 资源解码验证全部通过才挂 .svg-refraction
+     （dataset.sdfState: active / suspended / degraded，degraded 为终态保留 blur-only）；
      移动端 / 触屏 → 不开折射，blur 降为 12px。
    ============================================================ */
 
@@ -166,18 +167,24 @@ function setupThemeToggle() {
   }
 }
 
-/* ---------- 导航 SDF 折射（最小移植自实验室 Phase 2.5 验收方案） ----------
+/* ---------- 导航 SDF 折射（移植自实验室 material-lab-optics V1：纯位移边缘折射） ----------
    真折射 = 圆角矩形 SDF 位移图 + feDisplacementMap：
-   中心严格零位移，边缘带 smoothstep 向内压缩（无整面噪声位移）。
-   背景扩散由滤镜内 feGaussianBlur(16) 承担，与 blur-only 态观感一致，
-   因此折射 ON/OFF 的唯一差异就是边缘位移（可像素级验证）。 */
+   胶囊完全透明、中心严格零位移；只在圆边/边框窄带按非线性曲线向内采样。
+   按 Round 2 Step 1 修复：X/Y 增益均衡，四边均有连续位移，中心仍不采样。
+   滤镜链不含 feGaussianBlur / saturate —— 折射 ON/OFF 的唯一差异就是位移场。 */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
 const REFRACTION = {
-  margin: 48,     // 滤镜 region 外扩 px：覆盖 blur 3σ 与最大位移，防边缘材质断层
-  band: 30,       // 边缘折射带宽度 px（实际按 min 边 24% 自适应，clamp 20–72）
-  strength: 10,   // 最大位移 px（feDisplacementMap scale = strength × 2；Phase 2.5 验收默认值）
-  diffusion: 16,  // 滤镜内背景扩散 px（与 --glass-blur 一致）
+  margin: 48,       // 滤镜 region 外扩 px：覆盖最大位移，防边缘采样断层
+  strength: 14,     // 最大背景位移 px（feDisplacementMap scale = strength × 2）
+  bandRatio: 0.30,  // 位移带 / min(w,h)：只占边缘窄带
+  bandMin: 14,
+  bandMax: 22,
+  gamma: 2.20,      // t^gamma：位移强烈集中在边界，中心近零
+  bulge: 0.06,      // 极轻微中段隆起，避免硬边
+  xGain: 1.05,      // 四边均衡：X 不再明显强于 Y
+  yGain: 1.00,      // 修复上下边：与 X 同量级，不提高整体 strength
+  cornerGain: 1.20  // 圆角过渡自然，避免角部过冲
 };
 
 function setupHeaderRefraction() {
@@ -190,6 +197,12 @@ function setupHeaderRefraction() {
   const ua = navigator.userAgent;
   const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua);
   if (!chromium) return; // 其余引擎保持 blur-only（@supports 会误报 url() 支持，故用 UA 判定）
+
+  // 幂等守卫：折射只初始化一次，防重复 filter 节点 / ResizeObserver / 媒体查询监听。
+  // 刷新产生的是全新文档（defs 重新为空），不存在跨刷新残留。
+  if (header.dataset.sdfReady) return;
+  header.dataset.sdfReady = '1';
+  header.dataset.sdfState = 'init';
 
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   const shouldApply = () =>
@@ -204,7 +217,9 @@ function setupHeaderRefraction() {
   };
 
   /* 位移图：canvas 尺寸 = 元素 + 两侧 margin，元素矩形中心位于画布中心。
-     R/G 通道 = X/Y 位移分量（128 = 零位移）；距边缘 band 内沿法线向内压缩。 */
+     R/G 通道 = X/Y 位移分量（127.5 = 零位移）：
+     内部 t^gamma + bulge 非线性剖面把位移压向边缘，中心严格为零；
+     X/Y 独立增益 + 角部增益让四边均衡、圆角过渡自然。 */
   const buildMap = (w, h, radius) => {
     const m = REFRACTION.margin;
     const iw = Math.max(4, Math.round(w) + m * 2);
@@ -217,7 +232,7 @@ function setupHeaderRefraction() {
     const hw = w / 2, hh = h / 2;
     const ox = m + hw, oy = m + hh; // 元素矩形中心（canvas 坐标）
     const r = Math.min(radius, hw - 1, hh - 1); // 胶囊圆角（非通栏直角）
-    const band = clamp(Math.min(w, h) * 0.24, 20, 72);
+    const band = clamp(Math.min(w, h) * REFRACTION.bandRatio, REFRACTION.bandMin, REFRACTION.bandMax);
     for (let y = 0; y < ih; y++) {
       for (let x = 0; x < iw; x++) {
         const idx = (y * iw + x) * 4;
@@ -228,22 +243,28 @@ function setupHeaderRefraction() {
         if (qx > 0 && qy > 0) {          // 角部
           const len = Math.hypot(qx, qy) || 1e-6;
           dist = len - r;
-          nx = (qx / len) * Math.sign(px || 1);
-          ny = (qy / len) * Math.sign(py || 1);
+          nx = (qx / len) * (px < 0 ? -1 : 1);
+          ny = (qy / len) * (py < 0 ? -1 : 1);
           corner = true;
         } else if (qx > qy) {            // 左右边缘更近
           dist = qx - r;
-          nx = Math.sign(px || 1);
+          nx = px < 0 ? -1 : 1;
         } else {                          // 上下边缘更近 / 内部
           dist = qy - r;
-          ny = Math.sign(py || 1);
+          ny = py < 0 ? -1 : 1;
         }
         let ux = 0, uy = 0;
         if (dist > -band) {              // 仅边缘带位移，中心严格为零
-          const t = clamp(1 + dist / band, 0, 1);
-          let f = t * t * (3 - 2 * t); // smoothstep：C1 连续，内边界无变形分界线
-          if (corner) f = Math.min(f * 1.15, 1); // 角部曲率增益（实验室验收参数）
-          ux = -nx * f; uy = -ny * f;    // 向内：边缘压缩聚拢（真实玻璃边缘聚光方向）
+          const t = clamp(1 + dist / band, 0, 1); // 0 = 带内缘，1 = 玻璃边界
+          const curve = Math.pow(t, REFRACTION.gamma)
+            * (1 + REFRACTION.bulge * Math.sin(Math.PI * t));
+          let fx = clamp(curve * REFRACTION.xGain, 0, 1);
+          let fy = clamp(curve * REFRACTION.yGain, 0, 1);
+          if (corner) {
+            fx = clamp(fx * REFRACTION.cornerGain, 0, 1);
+            fy = clamp(fy * REFRACTION.cornerGain, 0, 1);
+          }
+          ux = -nx * fx; uy = -ny * fy;  // 向内采样 = 边缘聚光放大
         }
         d[idx] = Math.round(127.5 + ux * 127.5);
         d[idx + 1] = Math.round(127.5 + uy * 127.5);
@@ -255,66 +276,200 @@ function setupHeaderRefraction() {
     return cv.toDataURL('image/png');
   };
 
-  // 滤镜节点（全站唯一实例）：feGaussianBlur(扩散) → feImage(位移图) → feDisplacementMap
-  const filter = document.createElementNS(SVG_NS, 'filter');
-  filter.setAttribute('id', 'sdf-lens');
-  filter.setAttribute('color-interpolation-filters', 'sRGB');
-  const feBlur = document.createElementNS(SVG_NS, 'feGaussianBlur');
-  feBlur.setAttribute('in', 'SourceGraphic');
-  feBlur.setAttribute('stdDeviation', String(REFRACTION.diffusion));
-  feBlur.setAttribute('result', 'diffused');
-  const feImg = document.createElementNS(SVG_NS, 'feImage');
-  feImg.setAttribute('preserveAspectRatio', 'none');
-  feImg.setAttribute('result', 'map');
-  const feDisp = document.createElementNS(SVG_NS, 'feDisplacementMap');
-  feDisp.setAttribute('in', 'diffused');
-  feDisp.setAttribute('in2', 'map');
-  feDisp.setAttribute('scale', String(REFRACTION.strength * 2));
-  feDisp.setAttribute('xChannelSelector', 'R');
-  feDisp.setAttribute('yChannelSelector', 'G');
-  filter.append(feBlur, feImg, feDisp);
-  defs.appendChild(filter);
+  // 滤镜节点（全站唯一实例）：feImage(位移图) → feDisplacementMap（纯位移，无扩散/饱和）
+  let filter;
+  let feImg; // rebuild 需要：提留在 try 外保持作用域可用
+  try {
+    filter = document.createElementNS(SVG_NS, 'filter');
+    filter.setAttribute('id', 'sdf-lens');
+    filter.setAttribute('color-interpolation-filters', 'sRGB');
+    feImg = document.createElementNS(SVG_NS, 'feImage');
+    feImg.setAttribute('preserveAspectRatio', 'none');
+    feImg.setAttribute('result', 'map');
+    const feDisp = document.createElementNS(SVG_NS, 'feDisplacementMap');
+    feDisp.setAttribute('in', 'SourceGraphic');
+    feDisp.setAttribute('in2', 'map');
+    feDisp.setAttribute('scale', String(REFRACTION.strength * 2));
+    feDisp.setAttribute('xChannelSelector', 'R');
+    feDisp.setAttribute('yChannelSelector', 'G');
+    filter.append(feImg, feDisp);
+    defs.appendChild(filter);
+  } catch (error) {
+    header.dataset.sdfState = 'degraded';
+    header.dataset.sdfReason = `filter-build:${error.message}`;
+    return; // 滤镜构建失败：保持 blur-only，不注入任何资源
+  }
+
+  // 结构自检（检测层 1/3：结构检测——节点存在且参数正确）
+  if (filter.childNodes.length !== 2
+    || !filter.querySelector('feImage[result="map"]')
+    || filter.querySelector('feDisplacementMap')?.getAttribute('scale') !== String(REFRACTION.strength * 2)
+    || filter.querySelector('feDisplacementMap')?.getAttribute('in') !== 'SourceGraphic') {
+    header.dataset.sdfState = 'degraded';
+    header.dataset.sdfReason = 'filter-structure-mismatch';
+    return;
+  }
 
   let lastW = 0, lastH = 0, rafId = 0;
   const rebuild = () => {
     const w = header.offsetWidth, h = header.offsetHeight;
-    if (w < 4 || h < 4) return;
-    if (w === lastW && h === lastH) return; // 尺寸未变不重建，防重复初始化
+    if (w < 4 || h < 4) return null;
+    if (w === lastW && h === lastH) return feImg.getAttribute('href'); // 尺寸未变不重建，防重复初始化
     lastW = w; lastH = h;
     const t0 = performance.now();
     const url = buildMap(w, h, parseRadiusPx(header, w, h));
+    // 生成结果校验：toDataURL 极端环境（内存不足 / 画布受限）可能返回空壳 URL
+    if (!/^data:image\/png;base64,/.test(url) || url.length < 100) {
+      throw new Error(`map-gen-invalid(len=${url.length})`);
+    }
     feImg.setAttribute('href', url);
     feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
     const m = REFRACTION.margin;
-    // region 外扩：blur 出界采样按透明填充会切掉边缘磨砂（实验室诊断实证）
+    // region 外扩：覆盖最大位移，避免边缘采样被透明填充切断
     filter.setAttribute('x', `${(-m / w) * 100}%`);
     filter.setAttribute('y', `${(-m / h) * 100}%`);
     filter.setAttribute('width', `${((w + m * 2) / w) * 100}%`);
     filter.setAttribute('height', `${((h + m * 2) / h) * 100}%`);
     header.dataset.sdfRebuildMs = (performance.now() - t0).toFixed(1);
+    return url;
+  };
+
+  /* 降级：任何初始化 / 资源检查失败 → 移除折射类，保留 blur-only 液态玻璃。
+     布局（fixed / 圆角 / 居中）来自 .site-header 本身，与折射类无关，不受影响。
+     degraded 为终态：本会话不再重试（失败属环境性，重试只会反复闪烁）。 */
+  const degrade = (reason) => {
+    header.dataset.sdfState = 'degraded';
+    header.dataset.sdfReason = reason;
+    header.classList.remove('svg-refraction');
+  };
+
+  /* 资源加载检测：feImage 无标准加载事件 API（不虚构滤镜内部状态），
+     用同源解码器的 Image 解码同一 data URL 做代理验证——能解码 = feImage 输入有效。
+     视觉层验证（像素 diff）只在开发期测试脚本中执行，不进入生产代码。
+     probe 身份（generation）：每次验证递增。回调统一校验"状态仍 active + href 未换代 +
+     身份最新"，过期 probe（suspended 污染 / 并发误降级的根源）静默退出并清理 timer，
+     当前有效 probe 失败仍正常降级。 */
+  let probeGen = 0;
+  const verifyMapResource = (url, onOk) => {
+    const gen = ++probeGen;
+    let settled = false;
+    const isStale = () =>
+      settled                                        // 已结算（互斥）
+      || header.dataset.sdfState !== 'active'        // suspended/degraded：本 probe 失效
+      || feImg.getAttribute('href') !== url          // href 已被新 rebuild 换代
+      || gen !== probeGen;                           // 已有更新的 probe
+    const img = new Image();
+    const timer = setTimeout(() => {
+      if (isStale()) { settled = true; return; }
+      settled = true;
+      degrade('map-decode-timeout');
+    }, 1500);
+    img.onload = () => {
+      if (isStale()) { settled = true; clearTimeout(timer); return; }
+      settled = true;
+      clearTimeout(timer);
+      if (img.naturalWidth > 0) onOk();
+      else degrade('map-decode-empty');
+    };
+    img.onerror = () => {
+      if (isStale()) { settled = true; clearTimeout(timer); return; }
+      settled = true;
+      clearTimeout(timer);
+      degrade('map-decode-error');
+    };
+    img.src = url;
   };
 
   const apply = () => {
+    if (header.dataset.sdfState === 'degraded') return; // 已降级：保持 blur-only，不再尝试
     if (!shouldApply()) {
       header.classList.remove('svg-refraction'); // 移动端/触屏：折射归零，回退 blur-only
+      header.dataset.sdfState = 'suspended';
       return;
     }
-    rebuild();
-    // 滤镜节点就绪后再挂类，避免 url() 短暂指向空滤镜导致整条声明失效
-    header.classList.add('svg-refraction');
+    header.dataset.sdfState = 'active';
+    let url;
+    try {
+      url = rebuild();
+    } catch (error) {
+      degrade(`rebuild:${error.message}`);
+      return;
+    }
+    if (url === null) return; // 尺寸未就绪，等 ResizeObserver 下一帧
+    if (header.classList.contains('svg-refraction')) return; // 重建：href 原子替换，不摘类，无闪烁
+    // 首次挂载：位移图资源验证通过后才挂类，避免 url() 指向坏资源导致 backdrop-filter 整条失效
+    verifyMapResource(url, () => {
+      if (header.dataset.sdfState === 'active') header.classList.add('svg-refraction');
+    });
   };
 
   apply();
   const ro = new ResizeObserver(() => {
     cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(() => {
-      if (header.classList.contains('svg-refraction')) rebuild();
-      else apply();
-    });
+    rafId = requestAnimationFrame(apply);
   });
   ro.observe(header);
   window.matchMedia('(max-width: 768px)').addEventListener('change', apply);
   window.matchMedia('(pointer: coarse)').addEventListener('change', apply);
+}
+
+/* ---------- 导航细文字自适应底色（内容侧信号，替代实验室 canvas 像素采样） ----------
+   正式站背景为 CSS 渐变 + SVG，Web 标准没有读取 backdrop 像素的 API，
+   因此无法照搬实验室的 getImageData 密度检测。这里改用内容侧信号：
+   在导航覆盖区取样，用 elementsFromPoint 判断下方是否为正文文字，
+   按命中密度注入低上限底色（浅 0.16 / 深 0.24），SDF 位移场完全不变。
+   无文字经过时 alpha=0 —— 即实验室认可的纯位移对比模式。
+   这不是环境反射，也不冒充像素读取。 */
+function setupNavTextAdapt() {
+  const header = document.querySelector('.site-header');
+  if (!header || header.dataset.textAdaptReady) return;
+  header.dataset.textAdaptReady = '1';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const TEXTY = 'p,h1,h2,h3,h4,h5,h6,dd,dt,li,a,span,small,strong,em,blockquote';
+  let alpha = 0, target = 0, raf = 0;
+
+  const cap = () => (document.body.classList.contains('dark') ? 0.24 : 0.16);
+
+  const measure = () => {
+    const r = header.getBoundingClientRect();
+    let hit = 0, total = 0;
+    for (let i = 1; i <= 7; i++) {
+      for (let j = 1; j <= 2; j++) {
+        const x = r.left + (r.width * i) / 8;
+        const y = r.top + (r.height * j) / 3;
+        const stack = document.elementsFromPoint(x, y);
+        total++;
+        for (const el of stack) {
+          if (header.contains(el)) continue;
+          if (el.classList && el.classList.contains('bg-scene')) break;
+          if (el.matches && el.matches(TEXTY) && (el.textContent || '').trim().length > 2) hit++;
+          break;
+        }
+      }
+    }
+    // 命中率 50% 即达到上限，避免底色过厚遮挡折射
+    target = Math.min(cap(), (hit / total) * (cap() / 0.5));
+  };
+
+  const paint = () => {
+    alpha = reduce.matches ? target : alpha + (target - alpha) * 0.3;
+    if (Math.abs(target - alpha) < 0.004) alpha = target;
+    alpha = +alpha.toFixed(3);
+    header.style.setProperty('--nav-adapt-alpha', alpha.toFixed(3));
+    header.classList.toggle('nav-adapted', alpha > 0.03);
+    raf = alpha === target ? 0 : requestAnimationFrame(paint);
+  };
+
+  const schedule = () => {
+    measure();
+    if (!raf) raf = requestAnimationFrame(paint);
+  };
+
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  const themeBtn = document.getElementById('theme-toggle');
+  if (themeBtn) themeBtn.addEventListener('click', () => setTimeout(schedule, 0));
+  schedule();
 }
 
 /* ---------- 可选：导航滚动收缩（默认关闭，需要时把开关改为 true） ---------- */
@@ -334,12 +489,11 @@ function setupNavCondense() {
 async function loadProfile() {
   try {
     const user = await getJson(API_USER);
-    if (user.avatar_url) $('#github-avatar').src = user.avatar_url;
     if (typeof user.public_repos === 'number') $('#stat-repos').textContent = user.public_repos;
     if (typeof user.followers === 'number') $('#stat-followers').textContent = user.followers;
     if (user.created_at) $('#stat-year').textContent = new Date(user.created_at).getFullYear();
   } catch (error) {
-    // API 不可用（离线 / 限流）时保留 HTML 中的静态兜底数字与头像
+    // API 不可用（离线 / 限流）时保留 HTML 中的静态兜底数字
     console.info('GitHub 资料加载失败，使用静态内容。', error.message);
   }
 }
@@ -374,11 +528,79 @@ async function loadProjects() {
   }
 }
 
+/* ---------- 深色模式控制器·滚动吸附（二号控制单元） ----------
+   首屏内保持原位；原位滚出视口后，同一节点 fixed 贴靠主导航右侧（桌面）
+   或停靠左下角（窄屏/触屏）。IntersectionObserver 侦测原位是否离开视口，
+   无高频滚动监听；不复制节点，事件绑定随节点移动自然保留。 */
+function setupThemeDock() {
+  const ctrl = document.querySelector('.theme-control');
+  const anchor = document.querySelector('.hero-visual');
+  const nav = document.querySelector('.site-header');
+  const host = anchor ? anchor.closest('.container') : null; // hero-grid 容器（stacking context 宿主）
+  if (!ctrl || !anchor || !nav || ctrl.dataset.dockReady) return;
+  ctrl.dataset.dockReady = '1'; // 幂等守卫：防重复初始化 / 重复观察器
+
+  const compactMq = window.matchMedia('(max-width: 900px), (pointer: coarse)');
+  let docked = false;
+
+  const dockCoords = () => {
+    if (compactMq.matches) return { left: 16, top: null }; // bottom 交给 CSS（含安全区）
+    const n = nav.getBoundingClientRect();
+    const c = ctrl.getBoundingClientRect();
+    return { left: n.right + 12, top: n.top + (n.height - c.height) / 2 };
+  };
+
+  const dock = () => {
+    if (docked) return;
+    docked = true;
+    const compact = compactMq.matches;
+    if (!compact) {
+      // FLIP：先定格在当前流内位置，再过渡到吸附坐标，产生"平滑移动"观感
+      const r = ctrl.getBoundingClientRect();
+      ctrl.style.top = `${r.top}px`;
+      ctrl.style.left = `${r.left}px`;
+    }
+    ctrl.classList.add('docked');
+    if (host) host.classList.add('nav-docked-host'); // 提升宿主层级，避免被统计卡片遮挡
+    if (compact) ctrl.classList.add('docked-compact');
+    requestAnimationFrame(() => {
+      if (!docked) return;
+      const c = dockCoords();
+      ctrl.style.left = `${c.left}px`;
+      if (c.top !== null) ctrl.style.top = `${c.top}px`;
+      else ctrl.style.top = '';
+    });
+  };
+
+  const undock = () => {
+    if (!docked) return;
+    docked = false;
+    ctrl.classList.remove('docked', 'docked-compact');
+    if (host) host.classList.remove('nav-docked-host');
+    ctrl.style.top = '';
+    ctrl.style.left = '';
+  };
+
+  new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) undock();          // 原位重新可见 → 回到首屏原位
+    else if (window.scrollY > 80) dock();             // 原位离开视口 → 吸附
+  }, { threshold: 0 }).observe(anchor);
+
+  window.addEventListener('resize', () => {           // 低频事件：仅吸附中重算坐标
+    if (!docked) return;
+    const c = dockCoords();
+    ctrl.style.left = `${c.left}px`;
+    if (c.top !== null) ctrl.style.top = `${c.top}px`;
+  });
+}
+
 setupNavigation();
 setupScrollEffects();
 setupGlassSupport();
 setupThemeToggle();
+setupThemeDock();
 setupHeaderRefraction();
+setupNavTextAdapt();
 setupNavCondense();
 loadProfile();
 loadProjects();
