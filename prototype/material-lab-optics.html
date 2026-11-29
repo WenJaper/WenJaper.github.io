@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Liquid Glass 光学材质实验 · Round 1b（纯位移边缘折射）</title>
+<link rel="stylesheet" href="material-lab-optics.css" />
+</head>
+<body>
+<div class="app">
+  <header class="toolbar">
+    <div class="toolbar-head">
+      <h1>Liquid Glass · 光学实验 <span>Round 1b</span></h1>
+      <p>同一导航 / 同一背景 / 同一内容。V0 = 现网基线；V1 = 透明胶囊 + 仅圆边/边框纯位移；经过文字时轻微加深底色但保留折射。</p>
+    </div>
+    <div class="controls">
+      <div class="control-set" role="group" aria-label="材质版本">
+        <span class="control-label">版本</span>
+        <button type="button" class="ctrl active" data-version="v0" aria-pressed="true">V0 基线</button>
+        <button type="button" class="ctrl" data-version="v1" aria-pressed="false">V1 纯位移边缘折射</button>
+        <span class="control-hint">环境反射 / 厚度 / 色散已按反馈取消</span>
+      </div>
+      <div class="control-set" role="group" aria-label="测试背景">
+        <span class="control-label">背景</span>
+        <button type="button" class="ctrl active" data-scene="grid" aria-pressed="true">黑白网格</button>
+        <button type="button" class="ctrl" data-scene="text" aria-pressed="false">细文字</button>
+        <button type="button" class="ctrl" data-scene="blocks" aria-pressed="false">高对比色块</button>
+        <button type="button" class="ctrl" data-scene="site" aria-pressed="false">站点原始背景</button>
+      </div>
+      <div class="control-set">
+        <span class="control-label">显示</span>
+        <label class="check"><input type="checkbox" id="proof-toggle" /> 对比模式：V0 也关闭模糊/磨砂</label>
+        <button type="button" class="ctrl" id="theme-toggle" aria-pressed="false">切换到深色</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage" id="stage" aria-label="材质观察区">
+    <div class="bg-scene" id="bg-site" aria-hidden="true">
+      <svg class="bg-circuit" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="site-glow" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#6366f1" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#06b6d4" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="460" fill="url(#site-glow)" />
+        <g fill="none" stroke="#6366f1" stroke-width="2" stroke-opacity="0.22">
+          <path d="M-20 96 H300 L360 156 H640 L700 96 H1220" />
+          <path d="M-20 300 H240 L300 240 H560 L620 300 H1220" />
+          <path d="M150 -20 V120 L210 180 V380" />
+          <path d="M980 -20 V140 L920 200 V400" />
+        </g>
+        <g fill="#6366f1" fill-opacity="0.28">
+          <circle cx="360" cy="156" r="5" /><circle cx="700" cy="96" r="5" />
+          <circle cx="300" cy="240" r="5" /><circle cx="920" cy="200" r="5" />
+        </g>
+      </svg>
+    </div>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+    <div class="scene-caption" id="scene-caption">黑白网格 · 24px 栅格</div>
+
+    <header class="site-header glassy" id="glass-nav" data-version="v0">
+      <nav class="nav" aria-label="主导航">
+        <a class="brand" href="#top" aria-label="回到顶部">WJ<span>.</span></a>
+        <ul class="nav-links">
+          <li><a href="#top" class="active">首页</a></li>
+          <li><a href="#about">关于</a></li>
+          <li><a href="#skills">技能</a></li>
+          <li><a href="#projects">作品</a></li>
+          <li><a class="nav-cta" href="#contact">联系我</a></li>
+        </ul>
+      </nav>
+    </header>
+  </main>
+
+  <section class="readout" aria-live="polite">
+    <div class="readout-head">
+      <h2>运行时读数</h2>
+      <span id="state-line">V0 · 黑白网格 · 浅色 · 常规模式</span>
+    </div>
+    <div class="readout-grid" id="metrics-grid"></div>
+    <p class="readout-note" id="env-note"></p>
+  </section>
+
+  <section class="method-note">
+    <h2>反馈修正后的验证目标</h2>
+    <ol>
+      <li>V1 胶囊默认透明：无 tint、无描边、无阴影、无顶光；只有圆角与边框附近对底图做 SDF 位移，中心不采样。</li>
+      <li>选中项使用略深底色与更磨砂（5px blur），无描边；经过文字场景时按背景像素密度注入低上限自适应底色（浅色 ≤0.16 / 深色 ≤0.24），不改位移场，保证折射仍可见。</li>
+      <li>对比模式同时关闭 V0 模糊与 V1 自适应底色，只留位移差，避免把「加深底色」误判为折射；站点 CSS 背景无像素读取 API，自适应如实标记为不可用。</li>
+    </ol>
+  </section>
+</div>
+
+<svg class="svg-defs" aria-hidden="true" focusable="false"><defs id="optics-defs"></defs></svg>
+<script src="material-lab-optics.js"></script>
+</body>
+</html>

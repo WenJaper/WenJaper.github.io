@@ -1,0 +1,181 @@
+/* Liquid Glass 光学实验 · Round 1 · 只作用于 prototype/material-lab-optics.html */
+:root {
+  color-scheme: light;
+  --ui-bg: #eef1f8;
+  --ui-panel: #ffffff;
+  --ui-ink: #0f172a;
+  --ui-muted: #64748b;
+  --ui-line: #e2e8f0;
+  --ui-accent: #4f46e5;
+  --glass-tint: 0.24;
+  --glass-bg: rgba(255, 255, 255, var(--glass-tint));
+  --glass-line: rgba(15, 23, 42, 0.08);
+  --glass-occlusion: rgba(15, 23, 42, 0.14);
+  --active-bg: rgba(15, 23, 42, 0.12);
+  --active-ink: #0f172a;
+  --nav-r: 20px;
+  --nav-r-pill: 14px;
+  --site-bg-a: #f7f9fd;
+  --site-bg-b: #eef2f9;
+  --site-bg-c: #f2f0fb;
+}
+body.dark {
+  color-scheme: dark;
+  --ui-bg: #0b0d12;
+  --ui-panel: #151922;
+  --ui-ink: #e7eaf3;
+  --ui-muted: #98a1b3;
+  --ui-line: rgba(255, 255, 255, 0.12);
+  --ui-accent: #818cf8;
+  --glass-bg: rgba(24, 27, 36, var(--glass-tint));
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-occlusion: rgba(0, 0, 0, 0.24);
+  --active-bg: rgba(0, 0, 0, 0.32);
+  --active-ink: #eef2ff;
+  --site-bg-a: #0b0d12;
+  --site-bg-b: #11141c;
+  --site-bg-c: #0e1220;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--ui-bg);
+  color: var(--ui-ink);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  transition: background-color 0.2s, color 0.2s;
+}
+.app { width: min(1200px, 100% - 32px); margin: 0 auto; padding: 24px 0 48px; }
+
+/* ---------- 控制区 ---------- */
+.toolbar { margin-bottom: 18px; }
+.toolbar-head h1 { font-size: 19px; margin: 0 0 2px; letter-spacing: -0.01em; }
+.toolbar-head h1 span { font-size: 11px; color: var(--ui-accent); border: 1px solid currentColor; border-radius: 6px; padding: 1px 6px; vertical-align: 2px; margin-left: 6px; }
+.toolbar-head p { margin: 0 0 14px; color: var(--ui-muted); font-size: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 14px; padding: 12px 14px; }
+.control-set { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.control-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--ui-muted); margin-right: 2px; }
+.control-hint { font-size: 11px; color: var(--ui-muted); margin-left: 2px; }
+.ctrl { font: inherit; font-size: 12px; color: var(--ui-ink); background: transparent; border: 1px solid var(--ui-line); border-radius: 999px; padding: 5px 11px; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.ctrl:hover { border-color: var(--ui-accent); }
+.ctrl.active { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+.check { font-size: 12px; color: var(--ui-ink); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.check input { accent-color: var(--ui-accent); }
+
+/* ---------- 观察舞台 ---------- */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 460px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  background: var(--site-bg-a);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+.stage[data-scene="site"] #bg-canvas { display: none; }
+.stage:not([data-scene="site"]) #bg-site { display: none; }
+#bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+.bg-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: linear-gradient(160deg, var(--site-bg-a) 0%, var(--site-bg-b) 55%, var(--site-bg-c) 100%); }
+.bg-circuit { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene-caption { position: absolute; left: 14px; bottom: 12px; z-index: 3; font-size: 11px; letter-spacing: 0.04em; color: var(--ui-muted); background: color-mix(in srgb, var(--ui-panel) 82%, transparent); border: 1px solid var(--ui-line); border-radius: 999px; padding: 3px 10px; }
+
+/* ---------- 与正式站一致的导航几何 / 基线材质 ---------- */
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.glassy { position: relative; overflow: hidden; isolation: isolate; border: 1px solid var(--ui-line); }
+.glassy::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 22%);
+}
+body.dark .glassy::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 22%); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header.glassy {
+    background: var(--glass-bg);
+    border-color: var(--glass-line);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), inset 0 -10px 24px -18px var(--glass-occlusion);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+  }
+}
+.site-header {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 5;
+  width: min(100% - 24px, max-content); border-radius: var(--nav-r);
+  background: rgba(255, 255, 255, 0.9);
+}
+.site-header.glassy { overflow: visible; } /* 与现网一致：下拉不被裁切 */
+.site-header.svg-refraction {
+  -webkit-backdrop-filter: url(#optics-lens);
+  backdrop-filter: url(#optics-lens);
+}
+/* 反馈修正：V1 胶囊默认透明，无描边/阴影/顶光；仅圆边与边框位移底图。
+   经过文字场景时由 JS 注入极低上限的自适应底色，不改动 backdrop-filter。 */
+.site-header[data-version="v1"] {
+  --nav-adapt-alpha: 0;
+  --nav-adapt-rgb: 15, 23, 42;
+  background: rgba(var(--nav-adapt-rgb), var(--nav-adapt-alpha)) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body.dark .site-header[data-version="v1"] { --nav-adapt-rgb: 0, 0, 0; }
+.site-header[data-version="v1"]::before { display: none; }
+.site-header[data-version="v1"].nav-adapted .nav-links a { color: var(--ui-ink); }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 12px 8px 18px; }
+.brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.05em; padding-left: 2px; color: var(--ui-ink); text-decoration: none; }
+.brand span { color: var(--ui-accent); }
+.nav-links { display: flex; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.nav-links a { display: inline-block; font-size: 0.92rem; color: var(--ui-muted); font-weight: 500; text-decoration: none; padding: 8px 14px; border-radius: var(--nav-r-pill); }
+.nav-links a.active:not(.nav-cta) {
+  color: var(--active-ink);
+  background: var(--active-bg);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.nav-links .nav-cta { color: #fff; background: var(--ui-accent); padding: 8px 18px; border-radius: 999px; margin-left: 6px; }
+
+/* ---------- 纯位移验证：两版唯一差别 = SDF 位移场 ---------- */
+/* 对比模式：只让 V0 失去模糊；V1 本来就是纯位移，保持透明 */
+body.proof .site-header.glassy {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(15, 23, 42, 0.04) !important;
+  box-shadow: none !important;
+}
+body.proof.dark .site-header.glassy { background: rgba(24, 27, 36, 0.04) !important; border-color: rgba(255, 255, 255, 0.06) !important; }
+body.proof .glassy::before { opacity: 0; }
+body.proof .site-header[data-version="v0"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.proof .site-header[data-version="v1"] {
+  background: rgba(var(--nav-adapt-rgb), var(--nav-adapt-alpha)) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: url(#optics-lens) !important;
+  backdrop-filter: url(#optics-lens) !important;
+}
+
+/* ---------- 读数与说明 ---------- */
+.readout { margin-top: 16px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 14px; padding: 14px 16px; }
+.readout-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.readout-head h2 { font-size: 13px; margin: 0; letter-spacing: 0.06em; }
+.readout-head span { color: var(--ui-muted); font-size: 12px; }
+.readout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 12px; }
+.readout-item { border: 1px solid var(--ui-line); border-radius: 9px; padding: 7px 10px; }
+.readout-item b { display: block; font-size: 11px; color: var(--ui-muted); font-weight: 600; letter-spacing: 0.02em; }
+.readout-item span { font-variant-numeric: tabular-nums; font-size: 13px; }
+.readout-note { margin: 10px 0 0; font-size: 11px; color: var(--ui-muted); line-height: 1.6; }
+.method-note { margin-top: 16px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 14px; padding: 14px 18px; }
+.method-note h2 { font-size: 13px; margin: 0 0 8px; }
+.method-note ol { margin: 0; padding-left: 20px; color: var(--ui-muted); font-size: 12px; }
+.method-note li + li { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  body, .ctrl { transition: none !important; }
+}
+@media (max-width: 720px) {
+  .app { width: 100% - 16px; padding: 14px 0 32px; }
+  .stage { height: 420px; }
+  .site-header { width: calc(100% - 24px); }
+  .nav { padding: 6px 8px; gap: 6px; justify-content: center; }
+  .brand { display: none; }
+  .nav-links { gap: 0; }
+  .nav-links a { padding: 5px 8px; font-size: 11px; white-space: nowrap; }
+  .nav-links .nav-cta { padding: 5px 10px; margin-left: 2px; }
+}

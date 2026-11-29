@@ -1,0 +1,450 @@
+{
+  "url": "http://127.0.0.1:8091/material-lab-optics.html",
+  "screenshots": [
+    "optics-r1b-grid-light-v0.png",
+    "optics-r1b-grid-light-v1.png",
+    "optics-r1b-grid-dark-v0.png",
+    "optics-r1b-grid-dark-v1.png",
+    "optics-r1b-text-light-v0.png",
+    "optics-r1b-text-light-v1.png",
+    "optics-r1b-text-dark-v0.png",
+    "optics-r1b-text-dark-v1.png",
+    "optics-r1b-blocks-light-v0.png",
+    "optics-r1b-blocks-light-v1.png",
+    "optics-r1b-blocks-dark-v0.png",
+    "optics-r1b-blocks-dark-v1.png",
+    "optics-r1b-site-light-v0.png",
+    "optics-r1b-site-light-v1.png",
+    "optics-r1b-site-dark-v0.png",
+    "optics-r1b-site-dark-v1.png",
+    "optics-r1b-grid-light-v0-proof.png",
+    "optics-r1b-grid-light-v1-proof.png",
+    "optics-r1b-grid-dark-v0-proof.png",
+    "optics-r1b-grid-dark-v1-proof.png",
+    "optics-r1b-text-light-v0-proof.png",
+    "optics-r1b-text-light-v1-proof.png",
+    "optics-r1b-text-dark-v0-proof.png",
+    "optics-r1b-text-dark-v1-proof.png",
+    "optics-r1b-text-adapt-light.png",
+    "optics-r1b-text-adapt-dark.png",
+    "optics-r1b-resize-1366.png",
+    "optics-r1b-mobile-390.png",
+    "optics-r1b-firefox-grid-v1.png"
+  ],
+  "console": [],
+  "pixel": {
+    "gridProof": {
+      "navRect": {
+        "x": 513.625,
+        "y": 179.765625,
+        "w": 412.75,
+        "h": 57.546875
+      },
+      "leftEdge": {
+        "diff": 21,
+        "total": 1258,
+        "ratio": 0.0167,
+        "maxChannel": 134
+      },
+      "center": {
+        "diff": 0,
+        "total": 4437,
+        "ratio": 0,
+        "maxChannel": 9
+      },
+      "rightEdge": {
+        "diff": 176,
+        "total": 1258,
+        "ratio": 0.1399,
+        "maxChannel": 148
+      },
+      "whole": {
+        "diff": 197,
+        "total": 6953,
+        "ratio": 0.0283,
+        "maxChannel": 148
+      }
+    },
+    "textProof": {
+      "diffPixels": 805,
+      "totalPixels": 21624,
+      "diffRatio": 0.0372
+    }
+  },
+  "adapt": {
+    "light": {
+      "min": 0.16,
+      "max": 0.16,
+      "samples": [
+        {
+          "alpha": 0.16,
+          "density": 0.089,
+          "scroll": 14,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.085,
+          "scroll": 0,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.083,
+          "scroll": 5,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.098,
+          "scroll": 10,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.083,
+          "scroll": 16,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.094,
+          "scroll": 2,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.085,
+          "scroll": 8,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.083,
+          "scroll": 13,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.085,
+          "scroll": 19,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.083,
+          "scroll": 5,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.087,
+          "scroll": 11,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.083,
+          "scroll": 16,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.094,
+          "scroll": 2,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.085,
+          "scroll": 8,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.089,
+          "scroll": 14,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.16,
+          "density": 0.085,
+          "scroll": 0,
+          "bg": "rgba(15, 23, 42, 0.16)",
+          "adapted": true
+        }
+      ],
+      "cap": 0.16
+    },
+    "dark": {
+      "min": 0.19,
+      "max": 0.201,
+      "samples": [
+        {
+          "alpha": 0.191,
+          "density": 0.093,
+          "scroll": 15,
+          "bg": "rgba(0, 0, 0, 0.192)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.196,
+          "density": 0.103,
+          "scroll": 2,
+          "bg": "rgba(0, 0, 0, 0.196)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.197,
+          "density": 0.097,
+          "scroll": 8,
+          "bg": "rgba(0, 0, 0, 0.196)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.194,
+          "density": 0.095,
+          "scroll": 13,
+          "bg": "rgba(0, 0, 0, 0.192)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.192,
+          "density": 0.098,
+          "scroll": 18,
+          "bg": "rgba(0, 0, 0, 0.192)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.193,
+          "density": 0.096,
+          "scroll": 5,
+          "bg": "rgba(0, 0, 0, 0.192)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.201,
+          "density": 0.096,
+          "scroll": 11,
+          "bg": "rgba(0, 0, 0, 0.2)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.19,
+          "density": 0.095,
+          "scroll": 16,
+          "bg": "rgba(0, 0, 0, 0.19)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.196,
+          "density": 0.103,
+          "scroll": 2,
+          "bg": "rgba(0, 0, 0, 0.196)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.197,
+          "density": 0.097,
+          "scroll": 8,
+          "bg": "rgba(0, 0, 0, 0.196)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.194,
+          "density": 0.095,
+          "scroll": 13,
+          "bg": "rgba(0, 0, 0, 0.192)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.191,
+          "density": 0.096,
+          "scroll": 0,
+          "bg": "rgba(0, 0, 0, 0.192)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.198,
+          "density": 0.109,
+          "scroll": 6,
+          "bg": "rgba(0, 0, 0, 0.196)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.201,
+          "density": 0.096,
+          "scroll": 11,
+          "bg": "rgba(0, 0, 0, 0.2)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.19,
+          "density": 0.095,
+          "scroll": 16,
+          "bg": "rgba(0, 0, 0, 0.19)",
+          "adapted": true
+        },
+        {
+          "alpha": 0.195,
+          "density": 0.096,
+          "scroll": 3,
+          "bg": "rgba(0, 0, 0, 0.196)",
+          "adapted": true
+        }
+      ],
+      "cap": 0.24
+    },
+    "gridAlpha": 0.002,
+    "site": {
+      "alpha": 0.002,
+      "env": {
+        "available": false,
+        "reason": "CSS gradient/SVG backdrop cannot be read by JS"
+      }
+    }
+  },
+  "style": {
+    "v1": {
+      "navBg": "rgba(15, 23, 42, 0.004)",
+      "navBorderWidth": "0px",
+      "navShadow": "none",
+      "navFilter": "url(\"#optics-lens\")",
+      "navBeforeDisplay": "none",
+      "activeBg": "rgba(15, 23, 42, 0.12)",
+      "activeBorderWidth": "0px",
+      "activeFilter": "blur(5px)",
+      "activeShadow": "none",
+      "activeColor": "rgb(15, 23, 42)"
+    }
+  },
+  "perf": {
+    "cdp": {
+      "taskDurationDeltaMs": 116.3,
+      "scriptDurationDeltaMs": 2.3,
+      "layoutDurationDeltaMs": 3.2,
+      "recalcStyleDeltaMs": 41,
+      "samples": 12
+    },
+    "map": {
+      "mapBuildMs": 21.90000000037253,
+      "mapBytes": 24370,
+      "mapSize": "507×152",
+      "filterRegion": "-48, -48, 507, 152",
+      "envSampleMs": 0.7000000001862645,
+      "env": {
+        "available": true,
+        "top": [
+          245,
+          247,
+          249
+        ],
+        "left": [
+          248,
+          250,
+          252
+        ],
+        "right": [
+          248,
+          250,
+          252
+        ],
+        "center": [
+          230,
+          231,
+          234
+        ]
+      },
+      "frameMs": 16.699999999999932,
+      "viewport": "1200×460",
+      "dpr": 1,
+      "adaptAlpha": 0,
+      "adaptDensity": null,
+      "textScroll": 5
+    },
+    "mobile": {
+      "rects": {
+        "stage": {
+          "x": 16,
+          "y": 317.109375,
+          "w": 358,
+          "h": 420
+        },
+        "nav": {
+          "x": 29,
+          "y": 332.109375,
+          "w": 332,
+          "h": 39.59375
+        }
+      },
+      "metrics": {
+        "mapBuildMs": 16.700000000186265,
+        "mapBytes": 23350,
+        "mapSize": "428×136",
+        "filterRegion": "-48, -48, 428, 136",
+        "envSampleMs": 0.20000000018626451,
+        "env": {
+          "available": true,
+          "top": [
+            245,
+            247,
+            250
+          ],
+          "left": [
+            248,
+            250,
+            252
+          ],
+          "right": [
+            248,
+            250,
+            252
+          ],
+          "center": [
+            243,
+            240,
+            243
+          ]
+        },
+        "frameMs": 16.699999999999932,
+        "viewport": "358×420",
+        "dpr": 1,
+        "adaptAlpha": 0,
+        "adaptDensity": null,
+        "textScroll": 5
+      },
+      "hOverflow": 0
+    },
+    "frameMs": 16.699999999999932,
+    "reducedMotion": {
+      "bodyTransition": "0s",
+      "scrollBefore": 0,
+      "scrollAfter": 0,
+      "static": true,
+      "alpha": 0.16
+    }
+  },
+  "compatibility": {
+    "firefox": {
+      "errors": [],
+      "navClass": "site-header glassy active svg-refraction",
+      "computedBackdrop": "url(\"#optics-lens\")",
+      "mapBytes": 17262
+    }
+  }
+}
