@@ -47,11 +47,22 @@ function setupNavigation() {
   const navEl = toggle.closest('.nav');
   const headerEl = toggle.closest('.site-header');
 
+  const mobileMq = window.matchMedia('(max-width: 900px)');
+
+  /* 独立阴影层（移动端菜单）：面板阴影不能放在面板自身——iOS Safari 等引擎的
+     clip-path 不裁剪 box-shadow，水滴铺张过程中阴影从圆弧外露出形成"底部半圆
+     深色晕"。改为 body 下的兄弟层承载阴影、与面板同几何、随 open/close 用同一
+     560ms 同缓动淡入淡出：阴影全程连续，无突然出现/消失，跨引擎渲染一致。
+     （不能用 wrapper + drop-shadow 替代：祖先 filter 会形成 backdrop root，
+     再次杀死面板的 backdrop-filter 毛玻璃——Round 6 已验证过同类问题。） */
+  const shadow = document.createElement('div');
+  shadow.className = 'nav-links-shadow';
+  shadow.setAttribute('aria-hidden', 'true');
+
   /* 面板搬出 header（仅移动端）：祖先 .site-header 的 backdrop-filter 会形成
      backdrop root，Chrome 实测其后代的 backdrop-filter 采样不到 header 矩形
      之外的内容——面板悬浮在 header 下方，blur/折射完全失效（只剩 tint 白底）。
      搬到 body 下 fixed 定位后毛玻璃与 SDF 折射正常。桌面搬回 .nav 行内布局。 */
-  const mobileMq = window.matchMedia('(max-width: 900px)');
   const positionPanel = () => {
     if (links.parentElement !== document.body) return;
     const hr = headerEl.getBoundingClientRect();
@@ -63,18 +74,29 @@ function setupNavigation() {
     links.style.width = `${w}px`;
     links.style.margin = '0';
     links.style.zIndex = '49'; // 低于 header(50)，不遮三条杠；盖住页面内容
+    // 阴影层与面板同几何（z 48，垫在面板之下、页面内容之上）
+    shadow.style.top = links.style.top;
+    shadow.style.left = links.style.left;
+    shadow.style.width = links.style.width;
+    shadow.style.height = `${links.offsetHeight}px`;
   };
   const applyPanelPlacement = () => {
     if (mobileMq.matches) {
-      if (headerEl && links.parentElement === navEl) document.body.appendChild(links);
+      if (headerEl && links.parentElement === navEl) {
+        document.body.appendChild(links);
+        document.body.appendChild(shadow);
+        closeMenu(); // 跨断点迁移先收起：open/clip 状态不复位会造成面板直接常显
+      }
       positionPanel();
-    } else if (links.parentElement !== navEl && navEl) {
-      navEl.insertBefore(links, toggle.nextSibling);
-      links.style.cssText = ''; // 清除 fixed 内联样式，回归桌面行内布局
+    } else {
+      if (shadow.parentElement) shadow.remove();
+      if (links.parentElement !== navEl && navEl) {
+        closeMenu();
+        navEl.insertBefore(links, toggle.nextSibling);
+        links.style.cssText = ''; // 清除 fixed 内联样式，回归桌面行内布局
+      }
     }
   };
-  applyPanelPlacement();
-  mobileMq.addEventListener('change', applyPanelPlacement);
 
   /* 水滴铺张原点：clip-path circle 从三条杠按钮中心扩散摊开。
      --drop-x/y = 按钮中心相对面板坐标（可为负值 = 按钮在面板上方），
@@ -100,6 +122,7 @@ function setupNavigation() {
     setDropOrigin();
     links.classList.remove('settled'); // 从完成态重新打开时先回到 full-circle 起点
     links.classList.add('open');
+    shadow.classList.add('visible');   // 阴影层与铺张同节奏淡入（同一 560ms 缓动）
     toggle.setAttribute('aria-expanded', 'true');
     toggle.setAttribute('aria-label', '关闭菜单');
   };
@@ -110,6 +133,7 @@ function setupNavigation() {
     links.classList.remove('settled');
     void links.offsetWidth;
     links.classList.remove('open');
+    shadow.classList.remove('visible'); // 阴影随水滴收回同步淡出
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', '打开菜单');
   };
@@ -144,8 +168,11 @@ function setupNavigation() {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeMenu();
+    if (event.key === 'Escape' && links.classList.contains('open')) closeMenu();
   });
+
+  applyPanelPlacement();
+  mobileMq.addEventListener('change', applyPanelPlacement);
 
   const sections = [...document.querySelectorAll('main section[id]')];
   const navAnchors = [...links.querySelectorAll('a[href^="#"]')];
@@ -575,9 +602,15 @@ function setupNavTextAdapt() {
     raf = alpha === target ? 0 : requestAnimationFrame(paint);
   };
 
+  // measure 也走 rAF 节流：scroll 事件密集时 elementsFromPoint×14 每帧至多一次
+  let measureRaf = 0;
   const schedule = () => {
-    measure();
-    if (!raf) raf = requestAnimationFrame(paint);
+    if (measureRaf) return;
+    measureRaf = requestAnimationFrame(() => {
+      measureRaf = 0;
+      measure();
+      if (!raf) raf = requestAnimationFrame(paint);
+    });
   };
 
   window.addEventListener('scroll', schedule, { passive: true });
@@ -645,23 +678,40 @@ async function loadProjects() {
 
 /* ---------- 深色模式控制器·滚动吸附（二号控制单元） ----------
    首屏内保持原位；原位滚出视口后，同一节点 fixed 贴靠主导航右侧（桌面）
-   或停靠左下角（窄屏/触屏）。IntersectionObserver 侦测原位是否离开视口，
-   无高频滚动监听；不复制节点，事件绑定随节点移动自然保留。
+   或停靠左下角（窄屏/触屏）。不复制节点，事件绑定随节点移动自然保留。
    水滴吸附动画：FLIP 定格起点 → WAAPI transform 滑向落点，途中沿运动
    方向拉伸（液滴表面张力），落点瞬间压扁回弹并扩散一圈附着光环；
-   脱附（滚回首屏）沿原路径滑回，全程合成器驱动不触发重排。 */
+   脱附（滚回首屏）沿原路径滑回，全程合成器驱动不触发重排。
+
+   触发检测用 rAF 节流的 scroll/resize 判定（getBoundingClientRect 一次读），
+   不用 IntersectionObserver：WebKit 在 iOS 动量滚动期间 IO 回调投递明显滞后
+   （实测延迟到滚动结束才结算 = "滑到底部才吸附"），scroll+rAF 在滚动进行中
+   每帧判定，触发时机与引擎无关、确定可靠。 */
 function setupThemeDock() {
   const ctrl = document.querySelector('.theme-control');
   const anchor = document.querySelector('.hero-visual');
   const nav = document.querySelector('.site-header');
   const host = anchor ? anchor.closest('.container') : null; // hero-grid 容器（stacking context 宿主）
   if (!ctrl || !anchor || !nav || ctrl.dataset.dockReady) return;
-  ctrl.dataset.dockReady = '1'; // 幂等守卫：防重复初始化 / 重复观察器
+  ctrl.dataset.dockReady = '1'; // 幂等守卫：防重复初始化 / 重复监听
 
   const compactMq = window.matchMedia('(max-width: 900px), (pointer: coarse)');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let docked = false;
-  let activeAnim = null; // 当前位移动画引用：反向触发时先取消，防旧 onfinish 误清新状态
+
+  /* 状态机：IN_PLACE（首屏原位）→ DOCKING（滑向吸附点）→ DOCKED（已吸附）
+     → UNDOCKING（滑回原位）。同一时刻只有一个状态；反向操作先取消在途动画
+     （先断 onfinish 再 cancel，杜绝旧回调覆盖新状态）；onfinish 校验状态后才
+     提交，动画结束无额外位置变化、无 transform 残留（fill: backwards + 终帧
+     = identity）。 */
+  let state = 'IN_PLACE';
+  let activeAnim = null; // 在途位移动画引用（滑行 / 滑回 / 落点压扁）
+
+  const cancelAnim = () => {
+    if (!activeAnim) return;
+    activeAnim.onfinish = null;
+    try { activeAnim.cancel(); } catch (error) { /* 已结束的动画 cancel 无害 */ }
+    activeAnim = null;
+  };
 
   const dockCoords = () => {
     if (compactMq.matches) return { left: 16, top: null }; // bottom 交给 CSS（含安全区）
@@ -670,26 +720,62 @@ function setupThemeDock() {
     return { left: n.right + 12, top: n.top + (n.height - c.height) / 2 };
   };
 
+  const applyCoords = () => {
+    const c = dockCoords();
+    ctrl.style.left = `${c.left}px`;
+    if (c.top !== null) ctrl.style.top = `${c.top}px`;
+    else ctrl.style.top = '';
+  };
+
+  /* 流内占位：吸附时按钮脱离文档流（fixed），移动端单列布局下 hero-visual
+     高度立即塌缩（~54px），下方全部内容瞬间上跳——"停止滚动时抖动一下"的
+     根源之一。插入同高原位占位块，吸附/归位全程页面布局零位移。 */
+  const spacer = document.createElement('div');
+  spacer.className = 'theme-dock-spacer';
+  spacer.setAttribute('aria-hidden', 'true');
+
   /* 水滴滑行：从 (dx,dy) 偏移滑到 0。中段沿运动方向拉伸成椭圆（表面张力），
      终点前轻微收拢；结束后压扁回弹（附着）+ 附着光环。时长随距离缩放。 */
   const dropletTravel = (dx, dy, onDone) => {
     const dist = Math.hypot(dx, dy);
-    if (reduced || dist < 2) { if (onDone) onDone(); return; }
+    if (reduced || dist < 2) { if (onDone) onDone(); return null; }
     const vertical = Math.abs(dy) >= Math.abs(dx);
     const sx = vertical ? 0.94 : 1.08;  // 途中沿运动方向拉长
     const sy = vertical ? 1.10 : 0.94;
     const dur = Math.round(Math.min(780, Math.max(460, dist * 0.85)));
-    const anim = ctrl.animate([
+    return ctrl.animate([
       { transform: `translate(${dx}px, ${dy}px) scale(1)`, offset: 0 },
       { transform: `translate(${(dx * 0.45).toFixed(1)}px, ${(dy * 0.45).toFixed(1)}px) scale(${sx}, ${sy})`,
         offset: 0.55, easing: 'cubic-bezier(0.3, 0, 0.45, 1)' },
       { transform: 'translate(0px, 0px) scale(1)', offset: 1 }
     ], { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
-    activeAnim = anim;
-    anim.onfinish = () => {
-      if (docked) {
-        // 附着：撞击压扁 → 回弹 → 静止（水滴落在表面）
-        ctrl.animate([
+  };
+
+  const dock = () => {
+    if (state === 'DOCKING' || state === 'DOCKED') return;
+    ctrl.style.position = ''; ctrl.style.zIndex = ''; // 清除反向 FLIP 可能的残留内联
+    const r0 = ctrl.getBoundingClientRect();          // 视觉起点（含在途 transform）
+    cancelAnim();
+    state = 'DOCKING';
+    const compact = compactMq.matches;
+    spacer.style.height = `${ctrl.offsetHeight}px`;
+    if (spacer.parentElement !== anchor) anchor.insertBefore(spacer, ctrl);
+    ctrl.classList.add('docked');
+    if (host) host.classList.add('nav-docked-host'); // 提升宿主层级，避免被统计卡片遮挡
+    if (compact) ctrl.classList.add('docked-compact');
+    ctrl.classList.remove('settled');
+    applyCoords(); // 动画开始前定格目标点；动画期间不再重算（见 resize 守卫）
+    const r1 = ctrl.getBoundingClientRect();
+    const onDone = () => {
+      if (state !== 'DOCKING') return; // 已被反向操作接管：不提交
+      state = 'DOCKED';
+      ctrl.classList.add('settled');
+      /* 吸附期间视口若发生变化（iOS 地址栏收展等），经 settled 的 top/left/bottom
+         过渡平滑吸收，落点无跳变。 */
+      applyCoords();
+      if (!reduced) {
+        // 附着：撞击压扁 → 回弹 → 静止（水滴落在表面）+ 接触光环
+        activeAnim = ctrl.animate([
           { transform: 'scale(1.14, 0.86)' },
           { transform: 'scale(0.95, 1.05)', offset: 0.45 },
           { transform: 'scale(1.02, 0.99)', offset: 0.75 },
@@ -698,44 +784,26 @@ function setupThemeDock() {
         ctrl.classList.add('dock-land');
         setTimeout(() => ctrl.classList.remove('dock-land'), 600);
       }
-      if (onDone) onDone();
     };
-  };
-
-  const dock = () => {
-    if (docked) return;
-    docked = true;
-    if (activeAnim) { activeAnim.cancel(); activeAnim = null; }
-    ctrl.style.position = ''; ctrl.style.zIndex = ''; // 清除 undock 反向 FLIP 残留的钉住样式
-    const compact = compactMq.matches;
-    const r0 = ctrl.getBoundingClientRect(); // 流内起点（FLIP 定格）
-    ctrl.classList.add('docked');
-    if (host) host.classList.add('nav-docked-host'); // 提升宿主层级，避免被统计卡片遮挡
-    if (compact) ctrl.classList.add('docked-compact');
-    ctrl.classList.remove('settled');
-    const c = dockCoords();
-    ctrl.style.left = `${c.left}px`;
-    if (c.top !== null) ctrl.style.top = `${c.top}px`;
-    else ctrl.style.top = '';
-    const r1 = ctrl.getBoundingClientRect(); // 吸附落点
-    dropletTravel(r0.left - r1.left, r0.top - r1.top, () => {
-      if (docked) ctrl.classList.add('settled');
-    });
+    const anim = dropletTravel(r0.left - r1.left, r0.top - r1.top, onDone);
+    activeAnim = anim;
+    if (anim) anim.onfinish = () => { activeAnim = null; onDone(); };
   };
 
   const undock = () => {
-    if (!docked) return;
-    docked = false;
-    if (activeAnim) { activeAnim.cancel(); activeAnim = null; }
-    const r0 = ctrl.getBoundingClientRect(); // 当前吸附位置
+    if (state === 'IN_PLACE' || state === 'UNDOCKING') return;
+    const r0 = ctrl.getBoundingClientRect(); // 当前视觉位置（含在途 transform，先于取消读取）
+    cancelAnim();
+    state = 'UNDOCKING';
     ctrl.classList.remove('docked', 'docked-compact', 'settled', 'dock-land');
     if (host) host.classList.remove('nav-docked-host');
     ctrl.style.top = '';
     ctrl.style.left = '';
-    if (reduced) return;
+    if (spacer.parentElement === anchor) spacer.remove(); // 与归位同步，布局净变化为零
+    if (reduced) { state = 'IN_PLACE'; return; }
     const r1 = ctrl.getBoundingClientRect(); // 流内归位（随页面滚动的槽位）
     const dx = r0.left - r1.left, dy = r0.top - r1.top;
-    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) { state = 'IN_PLACE'; return; }
     /* 反向滑回：不钉住定位、纯 transform——元素留在流内随页面滚动，
        transform 从吸附位置平滑衰减到 0。终点=真实流内槽位，
        smooth scroll 途中触发也不会产生落点跳变（坐标不以视口钉扎）。 */
@@ -747,19 +815,42 @@ function setupThemeDock() {
     ], { duration: Math.round(Math.min(700, Math.max(420, Math.hypot(dx, dy) * 0.8))),
          easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
     activeAnim = anim;
+    anim.onfinish = () => {
+      activeAnim = null;
+      if (state === 'UNDOCKING') state = 'IN_PLACE';
+    };
   };
 
-  new IntersectionObserver((entries) => {
-    if (entries[0].isIntersecting) undock();          // 原位重新可见 → 回到首屏原位
-    else if (window.scrollY > 80) dock();             // 原位离开视口 → 吸附
-  }, { threshold: 0 }).observe(anchor);
+  /* rAF 节流判定：滚动进行中每帧读一次 anchor 几何（无写入，无布局抖动）。
+     2px 迟滞带防边界反复横跳；scrollY > 80 与旧逻辑保持一致。 */
+  const evaluate = () => {
+    const rect = anchor.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const fullyOut = rect.bottom < -2;               // 原位离开视口 → 吸附
+    const backIn = rect.bottom >= 0 && rect.top < vh; // 原位重新可见 → 归位
+    if (fullyOut && window.scrollY > 80) dock();
+    else if (backIn) undock();
+  };
+  let rafPending = 0;
+  const scheduleEvaluate = () => {
+    if (rafPending) return;
+    rafPending = requestAnimationFrame(() => { rafPending = 0; evaluate(); });
+  };
 
-  window.addEventListener('resize', () => {           // 低频事件：仅吸附中重算坐标
-    if (!docked) return;
-    const c = dockCoords();
-    ctrl.style.left = `${c.left}px`;
-    if (c.top !== null) ctrl.style.top = `${c.top}px`;
-  });
+  window.addEventListener('scroll', scheduleEvaluate, { passive: true });
+  window.addEventListener('resize', scheduleEvaluate, { passive: true });
+  window.addEventListener('orientationchange', scheduleEvaluate, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleEvaluate); // iOS 动态视口
+  }
+  scheduleEvaluate(); // 初始判定（刷新落在页面中部等场景）
+
+  /* 已吸附（DOCKED）中的视口变化：重算坐标，由 settled 过渡平滑吸收；
+     DOCKING/UNDOCKING 期间不重算（任务书 B3：动画期间目标坐标不被打断）。 */
+  window.addEventListener('resize', () => {
+    if (state !== 'DOCKED') return;
+    applyCoords();
+  }, { passive: true });
 }
 
 /* ---------- 磁悬浮吸附按钮（Interaction Lab 移植）：磁吸 / 按压 / 涟漪 ---------- */

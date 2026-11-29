@@ -392,16 +392,21 @@ body.dark .theme-toggle {
 /* ---------- 深色模式控制器·滚动吸附（二号控制单元） ----------
    同一 DOM 节点切换定位：滚出首屏后 fixed 贴靠主导航右侧（桌面），
    窄屏/触屏停靠左下角（避开导航下拉菜单区与右下角回顶按钮）。
-   不复制节点、不重复绑定；由 IntersectionObserver 侦测，无高频滚动监听。
+   不复制节点、不重复绑定；触发判定由 main.js 的 rAF 节流 scroll 检查驱动
+   （IO 在 iOS 动量滚动中投递滞后，已被替换）。
    位移动画由 JS WAAPI 水滴滑行驱动（途中拉伸/落点压扁回弹），
-   .settled 挂载后恢复 top/left 过渡，仅用于吸附中 resize 的平滑跟随。 */
+   .settled 挂载后恢复 top/left/bottom 过渡，仅用于吸附中视口变化的平滑跟随。 */
 .theme-control.docked {
   position: fixed; z-index: 50;
   will-change: transform;
+  /* bottom 过渡吸收 iOS 安全区/地址栏变化导致的 env() 瞬变（紧凑停靠态） */
+  transition: bottom 0.38s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .theme-control.docked.settled {
   will-change: auto;
-  transition: top 0.38s cubic-bezier(0.32, 0.72, 0, 1), left 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: top 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    left 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    bottom 0.38s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .theme-control.docked.docked-compact {
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -520,7 +525,7 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
 .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .footer-inner p { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .to-top {
-  position: fixed; right: 24px; bottom: 24px; z-index: 40;
+  position: fixed; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 40;
   width: 44px; height: 44px; border-radius: 50%;
   border: 1px solid var(--line); color: var(--primary);
   font-size: 1.2rem; cursor: pointer;
@@ -604,7 +609,11 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
     backdrop-filter: blur(18px) saturate(1.6);
     border: 1px solid var(--glass-line);
     border-radius: 16px;
-    padding: 12px; box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+    padding: 12px;
+    /* 阴影不在面板上：iOS Safari 等引擎 clip-path 不裁剪 box-shadow，
+       水滴铺张时阴影会从圆弧外露出形成"底部半圆深色晕"。
+       阴影改由 body 下的独立层 .nav-links-shadow 承载（main.js 同几何同步），
+       随 open/close 淡入淡出，全程连续无跳变。 */
     display: flex;
     visibility: hidden;
     clip-path: circle(0px at var(--drop-x, 90%) var(--drop-y, 0px));
@@ -630,6 +639,18 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
     -webkit-backdrop-filter: blur(18px) saturate(1.6) url(#sdf-lens-menu);
     backdrop-filter: blur(18px) saturate(1.6) url(#sdf-lens-menu);
   }
+  /* 独立阴影层：与面板同几何（JS fixed 定位同步），不参与 clip-path 动画，
+     随 .visible 与铺张同节奏淡入淡出（同 560ms 同缓动）。
+     z 48：垫在面板(49)之下、页面内容之上；pointer-events:none 不拦截点击。 */
+  .nav-links-shadow {
+    position: fixed; z-index: 48;
+    border-radius: 16px;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+    opacity: 0;
+    transition: opacity 560ms var(--ease-droplet);
+    pointer-events: none;
+  }
+  .nav-links-shadow.visible { opacity: 1; }
   .nav-links a { padding: 10px 14px; }
   .nav-links .nav-cta { text-align: center; margin-top: 8px; }
   .hero { padding-top: 104px; }
