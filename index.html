@@ -10,19 +10,18 @@
   <meta property="og:description" content="关于我、技能、作品与联系方式。" />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='30' font-weight='bold' fill='white' text-anchor='middle'%3EWJ%3C/text%3E%3C/svg%3E" />
-  <!-- 第 1 步（GooseHyperGlassCDN 官方文档）：一行 <script> 引入液态玻璃组件库。
-       纯 WebGL 渲染，零运行时依赖（~345KB，gzip 后 95KB）。
-       浏览器要求：WebGL 1.0 + Custom Elements v1 + ES2020（Chrome/Edge 80+、Safari 14+、Firefox 80+）。 -->
-  <script src="https://glass.goose.cc.cd/liquid-glass.js" defer></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- 固定背景层：极光渐变 + 光斑 + 电路走线（页面氛围，Apple HIG"内容层"）。
-       WebGL 玻璃组件无法采样 DOM 背景，折射内容由 JS 生成同色系壁纸快照传入。 -->
+  <!-- SDF 折射滤镜载体：位移图由 main.js 按导航胶囊实际尺寸与圆角用 canvas 生成后注入 #sdf-defs。
+       真折射 = 圆角矩形 SDF 位移场 + feDisplacementMap，中心平整、仅边缘带弯光；
+       仅 Chromium 生效，其余浏览器自动回退 blur-only 液态玻璃。 -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs id="sdf-defs"></defs>
+  </svg>
+
+  <!-- 固定背景层：渐变底色与电路线路 / 节点；不叠加漂浮光斑动画 -->
   <div class="bg-scene" aria-hidden="true">
-    <div class="bg-blob bg-blob-a"></div>
-    <div class="bg-blob bg-blob-b"></div>
-    <div class="bg-blob bg-blob-c"></div>
     <svg class="bg-circuit" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
       <g fill="none" stroke="#6366f1" stroke-width="2" stroke-opacity="0.18" stroke-linecap="round">
         <path d="M-20 140 H300 L360 200 H620" />
@@ -55,24 +54,22 @@
 
   <a class="skip-link" href="#main">跳到主要内容</a>
 
-  <!-- 第 2 步（官方文档）：写 <liquid-glass> 标签并显式设置 CSS 宽高（Canvas 无宽高不渲染）。
-       悬浮玻璃导航胶囊：single-bottom-tabs 承载 5 个栏目标签（HIG：标签栏 ≤5 个；
-       源码 buildTabBar 按 tabs.length 均分宽度）。桌面悬浮于顶部，手机按 HIG
-       tab-bar 惯例停靠底部。自带返回箭头（lg-back 事件 → 回到顶部）。 -->
-  <div class="glass-dock" id="glass-nav-host">
-    <liquid-glass id="glass-nav" mode="single-bottom-tabs"
-      style="width: min(92vw, 600px); height: 120px; border-radius: 28px; overflow: hidden;"></liquid-glass>
-  </div>
-
-  <!-- 组件库加载失败时的降级导航：正常时仅屏幕阅读器可见（sr-only），
-       CDN 不可达 / WebGL 缺失时显示为实色导航条 -->
-  <nav class="fallback-nav" id="fallback-nav" hidden aria-label="主导航">
-    <a href="#home">首页</a>
-    <a href="#about">关于</a>
-    <a href="#skills">技能</a>
-    <a href="#projects">作品</a>
-    <a href="#contact">联系我</a>
-  </nav>
+  <!-- 悬浮圆角液态玻璃导航胶囊：不吸顶、不通栏，居中悬浮于顶部 -->
+  <header class="site-header glassy" id="top">
+    <nav class="nav" aria-label="主导航">
+      <a class="brand" href="#top" aria-label="回到顶部">WJ<span>.</span></a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="打开菜单">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#home" class="active">首页</a></li>
+        <li><a href="#about">关于</a></li>
+        <li><a href="#skills">技能</a></li>
+        <li><a href="#projects">作品</a></li>
+        <li><a class="nav-cta" href="#contact">联系我</a></li>
+      </ul>
+    </nav>
+  </header>
 
   <main id="main">
     <!-- 首屏 -->
@@ -85,12 +82,9 @@
           <p class="hero-desc">
             这里记录我在做的事、用过的技术和做过的项目，也放一些还在打磨的小想法。
           </p>
-          <!-- 玻璃按钮组：buttons 模式。文案由 JS setButtons 注入（官方避坑：
-               不要用 HTML 属性传配置，等元素渲染后在 requestAnimationFrame 里调方法）。
-               HIG 色彩预算：一屏只着一个主色按钮（blue），其余用中性 surface。 -->
-          <div class="hero-actions" id="glass-actions-host">
-            <liquid-glass id="glass-actions" mode="buttons"
-              style="width: min(100%, 420px); height: 240px; border-radius: 28px; overflow: hidden;"></liquid-glass>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#projects">查看作品 <span aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost glassy" href="#contact">联系我</a>
           </div>
           <div class="socials">
             <a href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页">
@@ -108,14 +102,16 @@
           <div class="avatar-ring">
             <img id="github-avatar" src="https://avatars.githubusercontent.com/u/294740470?v=4" alt="WenJaper 的头像" width="220" height="220" />
           </div>
-          <!-- 玻璃开关：single-toggle，拨动切换全站深浅主题。
-               切换时按官方文档 SPA 标准模式重建全部组件：
-               先 remove() 释放 WebGL 上下文（上下文上限 8-16 个），
-               再 append 进已在 DOM 的容器 → set mode → 传壁纸 → 注入数据，错峰 150ms。 -->
-          <div class="theme-block" id="glass-theme-host">
-            <liquid-glass id="glass-theme" mode="single-toggle"
-              style="width: 170px; height: 150px; border-radius: 28px; overflow: hidden;"></liquid-glass>
-            <span class="theme-label">深色模式</span>
+          <div class="status-card glassy">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>持续构建中</span>
+          </div>
+          <div class="theme-control">
+            <button class="theme-toggle" id="theme-toggle" type="button"
+              aria-pressed="false" aria-label="切换深色模式">
+              <span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span>
+              <span class="theme-label">深色模式</span>
+            </button>
           </div>
         </div>
       </div>
@@ -195,15 +191,11 @@
         <h2>有想法？聊聊看。</h2>
         <p>无论是项目合作、交流技术，还是简单打个招呼，都欢迎联系我。</p>
         <a class="btn btn-primary" href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer">在 GitHub 上联系我 <span aria-hidden="true">→</span></a>
+        <!-- 想启用邮件联系：把上面按钮换成 <a class="btn btn-primary" href="mailto:你的邮箱">给我发邮件 <span aria-hidden="true">→</span></a> -->
         <a class="text-link" href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer">或者去 GitHub 找我 <span aria-hidden="true">↗</span></a>
         <div class="friend-links">
           <span class="friend-label">友站</span>
           <a class="friend-chip" href="https://wencaleb.github.io/" target="_blank" rel="noopener noreferrer">WenCaleb 的个人网站 <span aria-hidden="true">↗</span></a>
-        </div>
-        <!-- Siri 声波玻璃组件：siri-wave 模式（官方注明 dark / wallpaper 属性对其无效） -->
-        <div class="wave-block" id="glass-wave-host">
-          <liquid-glass id="glass-wave" mode="siri-wave" variant="wave"
-            style="width: min(100%, 640px); height: 220px; border-radius: 28px; overflow: hidden;"></liquid-glass>
         </div>
       </div>
     </section>
@@ -216,7 +208,7 @@
     </div>
   </footer>
 
-  <button class="to-top" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
+  <button class="to-top glassy" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
   <script src="main.js" defer></script>
 </body>
 </html>

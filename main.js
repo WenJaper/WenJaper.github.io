@@ -1,24 +1,20 @@
 /* ============================================================
-   WenJaper 个人网站 · GooseHyperGlassCDN 液态玻璃接入
-   组件库：https://glass.goose.cc.cd（一行 <script> 引入，零运行时依赖）
-   严格遵循官方文档要求：
-   1. <liquid-glass> 标签必须显式设置 CSS 宽高（Canvas 无宽高不渲染）；
-   2. 数据一律用 JS API 注入（setTabs / setButtons / setState），禁止
-      HTML 属性传 JSON；在元素渲染后的 requestAnimationFrame 内调用；
-   3. SVG 图标必须带 viewport: 24（默认 960 会把图标缩成蚂蚁）；
-   4. 交互事件统一 document 委托监听（lg-statechange / lg-buttontap / lg-back）；
-   5. WebGL 上下文数量有限（8-16）：本站共 4 个组件；
-      主题切换按官方 SPA 标准模式重建——先 remove() 释放旧上下文，
-      再 append 进已在 DOM 的容器 → set mode → 传壁纸 → 注入数据；
-   6. 多组件错峰插入（约 150ms 一个），避免首屏同步编译着色器卡顿。
-   设计校准：dickwu/apple-design-skill（Apple HIG）——玻璃只上功能层，
-   内容层保持实色；一屏只着一个主色按钮；标签 ≤5 个；44pt 触控目标。
+   WenJaper 个人网站 · 液态玻璃交互
+   无依赖、无构建步骤；所有内容来自本文件顶部配置或 GitHub 公开 API。
+   视觉体系（Phase 3 迁移 + 悬浮胶囊导航，B 平衡玻璃）：
+   - 导航为悬浮圆角液态玻璃胶囊（不再通栏吸顶）；
+   - 控制层（导航 / 幽灵按钮 / 状态卡 / 回顶）使用 .glassy 液态玻璃；
+     内容层（统计 / 技能 / 作品 / 联系）保持实色卡片。
+   - 降级链路：不支持 backdrop-filter → .no-glass 实色；
+     Chromium → header 挂 .svg-refraction 叠加 SDF 折射（唯一折射件）；
+     移动端 / 触屏 → 不开折射，blur 降为 12px。
    ============================================================ */
 
 const GITHUB_USER = 'WenJaper';
 const API_USER = `https://api.github.com/users/${GITHUB_USER}`;
 const API_REPOS = `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated&type=owner`;
 const MAX_PROJECTS = 6;
+const THEME_STORAGE_KEY = 'wenjaper-theme';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -43,219 +39,55 @@ async function getJson(url) {
   }
 }
 
-/* ============================================================
-   液态玻璃组件管理
-   ============================================================ */
+/* ---------- 导航 ---------- */
+function setupNavigation() {
+  const toggle = $('#nav-toggle');
+  const links = $('#nav-links');
 
-/* ---------- 导航标签（viewport: 24 为官方避坑要求，缺省 960 图标会缩成蚂蚁） ---------- */
-const NAV_TABS = [
-  { icon: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z', label: '首页', viewport: 24 },
-  { icon: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z', label: '关于', viewport: 24 },
-  { icon: 'M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z', label: '技能', viewport: 24 },
-  { icon: 'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z', label: '作品', viewport: 24 },
-  { icon: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z', label: '联系我', viewport: 24 },
-];
-
-/* 按钮组：HIG 色彩预算——一屏只着一个主色按钮（blue），另一个用中性 surface */
-const HERO_BUTTONS = [
-  { id: 'projects', label: '查看作品', style: 'blue' },
-  { id: 'contact', label: '联系我', style: 'surface' },
-];
-
-const SECTION_IDS = ['home', 'about', 'skills', 'projects', 'contact'];
-
-/* 组件规格：主题切换重建时使用（官方 SPA 标准模式） */
-const GLASS_SPECS = [
-  { host: '#glass-nav-host', id: 'glass-nav', mode: 'single-bottom-tabs', style: 'width:min(92vw,600px);height:120px;border-radius:28px;overflow:hidden', wallpaper: true },
-  { host: '#glass-actions-host', id: 'glass-actions', mode: 'buttons', style: 'width:min(100%,420px);height:240px;border-radius:28px;overflow:hidden', wallpaper: true },
-  { host: '#glass-theme-host', id: 'glass-theme', mode: 'single-toggle', style: 'width:170px;height:150px;border-radius:28px;overflow:hidden', wallpaper: true },
-  // siri-wave：官方注明 dark / wallpaper 属性对其无效
-  { host: '#glass-wave-host', id: 'glass-wave', mode: 'siri-wave', variant: 'wave', style: 'width:min(100%,640px);height:220px;border-radius:28px;overflow:hidden', wallpaper: false },
-];
-
-let navEl = null;        // 当前导航组件实例（滚动侦同步用）
-let spyTab = -1;         // 当前滚动侦识别的栏目
-let spySyncing = false;  // 程序化 setState 期间抑制事件回环
-let rebuilding = false;  // 主题重建期间忽略组件事件
-let currentDark = false;
-
-/* ---------- 壁纸快照：与页面 bg-scene 同源的渐变 + 光斑 ----------
-   WebGL 组件无法采样 DOM 背景，玻璃折射对象由壁纸传入；
-   data: URL 为官方认可方式（无需 CORS），生成一次反复使用。 */
-const wallpaperCache = { light: null, dark: null };
-function makeWallpaper(dark) {
-  const key = dark ? 'dark' : 'light';
-  if (wallpaperCache[key]) return wallpaperCache[key];
-  const cv = document.createElement('canvas');
-  cv.width = 720; cv.height = 540;
-  const ctx = cv.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 720, 540);
-  if (dark) {
-    g.addColorStop(0, '#0b0d12'); g.addColorStop(0.55, '#11141c'); g.addColorStop(1, '#0e1220');
-  } else {
-    g.addColorStop(0, '#f7f9fd'); g.addColorStop(0.55, '#eef2f9'); g.addColorStop(1, '#f2f0fb');
-  }
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 540);
-  const blob = (x, y, r, color) => {
-    const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
-    rg.addColorStop(0, color); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = rg; ctx.fillRect(0, 0, 720, 540);
+  const closeMenu = () => {
+    links.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', '打开菜单');
   };
-  if (dark) {
-    blob(120, 90, 300, 'rgba(99, 102, 241, 0.22)');
-    blob(620, 300, 320, 'rgba(139, 92, 246, 0.18)');
-    blob(260, 480, 300, 'rgba(6, 182, 212, 0.16)');
-  } else {
-    blob(120, 90, 300, 'rgba(99, 102, 241, 0.5)');
-    blob(620, 300, 320, 'rgba(139, 92, 246, 0.44)');
-    blob(260, 480, 300, 'rgba(6, 182, 212, 0.4)');
-  }
-  const url = cv.toDataURL('image/jpeg', 0.85);
-  wallpaperCache[key] = url;
-  return url;
-}
 
-/* ---------- 单个组件的注入（官方第 3 步：等一帧，确保组件挂载完毕） ---------- */
-function hydrateGlass(spec, el, dark) {
-  requestAnimationFrame(() => {
-    if (spec.id === 'glass-nav' && typeof el.setTabs === 'function') {
-      navEl = el;
-      el.setTabs([NAV_TABS]); // single-bottom-tabs 读 config[0]（官方 API）
-      if (spyTab > 0) el.setState({ selectedTab: spyTab }); // 重建后恢复滚动侦高亮
-    }
-    if (spec.id === 'glass-actions' && typeof el.setButtons === 'function') {
-      el.setButtons(HERO_BUTTONS);
-    }
-    if (spec.id === 'glass-theme' && typeof el.setState === 'function') {
-      el.setState({ toggleOn: dark }); // 重建后的开关与当前主题同步
-    }
+  toggle.addEventListener('click', () => {
+    const open = links.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
   });
-}
 
-/* ---------- 初始注入：静态标签已带 mode，这里补壁纸 + 数据（错峰 150ms） ---------- */
-function initGlassComponents() {
-  let step = 0;
-  const next = (fn) => setTimeout(fn, (step++) * 150);
-  const wp = makeWallpaper(false);
-  GLASS_SPECS.forEach((spec) => {
-    if (!spec.wallpaper) return;
-    const el = document.getElementById(spec.id);
-    if (el) next(() => el.setAttribute('wallpaper', wp));
+  links.addEventListener('click', (event) => {
+    if (event.target.closest('a')) closeMenu();
   });
-  requestAnimationFrame(() => {
-    GLASS_SPECS.forEach((spec) => {
-      const el = document.getElementById(spec.id);
-      if (el) hydrateGlass(spec, el, false);
-    });
-    markFallbackNavOk();
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.nav') && links.classList.contains('open')) closeMenu();
   });
-}
 
-/* ---------- 主题切换：官方 SPA 标准模式重建全部组件 ----------
-   1) 先 remove() 旧实例 → disconnectedCallback 释放 WebGL 上下文；
-   2) 再 createElement → append 进已在 DOM 的容器（游离容器不触发
-      connectedCallback，mode 会被丢弃）→ setAttribute('mode') → 壁纸 → 注入；
-   3) 错峰 150ms。 */
-function rebuildGlassComponents(dark) {
-  rebuilding = true;
-  document.querySelectorAll('liquid-glass').forEach((el) => el.remove());
-  const wp = makeWallpaper(dark);
-  // 沉降间隔：等旧实例渲染循环完全停止后再建新实例，
-  // 避免 "useProgram: attempt to use a deleted object" 类 WebGL 警告
-  GLASS_SPECS.forEach((spec, index) => {
-    setTimeout(() => {
-      const host = document.querySelector(spec.host);
-      if (!host) return;
-      const el = document.createElement('liquid-glass');
-      el.id = spec.id;
-      el.style.cssText = spec.style;
-      host.appendChild(el);              // 先 append（官方时序要求）
-      el.setAttribute('mode', spec.mode); // 再设 mode（先设后 append 不会触发重建）
-      if (spec.variant) el.setAttribute('variant', spec.variant);
-      if (spec.wallpaper) el.setAttribute('wallpaper', wp);
-      hydrateGlass(spec, el, dark);
-    }, 250 + index * 150);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMenu();
   });
-  setTimeout(() => { rebuilding = false; }, 250 + GLASS_SPECS.length * 150 + 400);
-}
 
-function setTheme(dark) {
-  if (dark === currentDark) return;
-  currentDark = dark;
-  document.body.classList.toggle('dark', dark);
-  rebuildGlassComponents(dark);
-}
-
-/* ---------- 事件接线：官方统一 document 委托监听 ---------- */
-document.addEventListener('lg-statechange', (e) => {
-  if (rebuilding) return; // 重建期间 setState 的回声事件全部忽略
-  const detail = e.detail || {};
-  const id = e.target && e.target.id;
-  if (id === 'glass-theme' && 'toggleOn' in detail) {
-    setTheme(!!detail.toggleOn);
-    return;
-  }
-  if (id === 'glass-nav' && typeof detail.selectedTab === 'number') {
-    if (spySyncing) return; // 滚动侦的程序化同步不再回触发滚动
-    scrollToSection(detail.selectedTab);
-  }
-});
-
-document.addEventListener('lg-buttontap', (e) => {
-  const id = e.detail && e.detail.id;
-  if (id === 'projects') scrollToSection(3);
-  if (id === 'contact') scrollToSection(4);
-});
-
-/* 导航组件自带的返回箭头 → 回到顶部 */
-document.addEventListener('lg-back', () => {
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-});
-
-function scrollToSection(index) {
-  const target = document.getElementById(SECTION_IDS[index]);
-  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-/* ---------- 滚动侦：程序化 setState 同步导航选中 pill ----------
-   官方 setState 为浅合并并触发重建选中态；spySyncing 标志确保
-   程序化同步派发的同步事件不会再次触发滚动（防回环）。 */
-function setupScrollSpy() {
-  if (!('IntersectionObserver' in window)) return;
-  const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter(Boolean);
+  const sections = [...document.querySelectorAll('main section[id]')];
+  const navAnchors = [...links.querySelectorAll('a[href^="#"]')];
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
-      const index = SECTION_IDS.indexOf(entry.target.id);
-      if (index < 0 || index === spyTab) return;
-      spyTab = index;
-      if (rebuilding || !navEl || typeof navEl.setState !== 'function') return;
-      spySyncing = true;
-      navEl.setState({ selectedTab: index });
-      spySyncing = false;
+      navAnchors.forEach((anchor) => {
+        anchor.classList.toggle('active', anchor.getAttribute('href') === `#${entry.target.id}`);
+      });
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
   sections.forEach((section) => observer.observe(section));
 }
 
-/* ---------- 降级导航：CDN 不可达 / 组件未注册时显形 ---------- */
-function markFallbackNavOk() {
-  const fallback = document.getElementById('fallback-nav');
-  if (fallback) fallback.classList.add('sr-only');
-}
-function setupLibWatchdog() {
-  const check = () => {
-    const ok = window.customElements && customElements.get('liquid-glass');
-    const fallback = document.getElementById('fallback-nav');
-    if (!ok && fallback) { fallback.hidden = false; fallback.classList.remove('sr-only'); }
-  };
-  window.addEventListener('load', () => setTimeout(check, 2500));
-  setTimeout(check, 5000);
-}
-
 /* ---------- 滚动动画 / 回到顶部 ---------- */
 function setupScrollEffects() {
   const revealItems = document.querySelectorAll('.reveal');
+  // 含玻璃后代的容器改为纯位移入场（reveal-solid），避免祖先 opacity<1 截断 backdrop 采样
+  revealItems.forEach((item) => {
+    if (item.querySelector('.glassy')) item.classList.add('reveal-solid');
+  });
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -278,6 +110,224 @@ function setupScrollEffects() {
   });
 
   $('#year').textContent = new Date().getFullYear();
+}
+
+/* ---------- 液态玻璃能力检测 ---------- */
+function setupGlassSupport() {
+  const root = document.documentElement;
+  const supportsBlur = typeof CSS !== 'undefined' && CSS.supports
+    && (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'));
+  if (!supportsBlur) root.classList.add('no-glass');
+}
+
+/* ---------- 深浅主题：保留原有功能，不新增玻璃组件 ---------- */
+function setupThemeToggle() {
+  const toggle = $('#theme-toggle');
+  if (!toggle) return;
+
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  let savedTheme = null;
+  try {
+    savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+  } catch (error) {
+    // 隐私模式或受限环境不允许存储时，仍可正常切换主题。
+  }
+
+  const hasSavedTheme = savedTheme === 'dark' || savedTheme === 'light';
+  const initialTheme = hasSavedTheme ? savedTheme : (media.matches ? 'dark' : 'light');
+
+  const applyTheme = (theme, persist = false) => {
+    const dark = theme === 'dark';
+    document.body.classList.toggle('dark', dark);
+    toggle.setAttribute('aria-pressed', String(dark));
+    toggle.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
+
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content', dark ? '#0b0d12' : '#f7f9fd');
+
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
+      } catch (error) {
+        // 存储不可用不影响本次主题切换。
+      }
+    }
+  };
+
+  applyTheme(initialTheme);
+  toggle.addEventListener('click', () => {
+    applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark', true);
+  });
+
+  if (!hasSavedTheme) {
+    const onSystemThemeChange = (event) => applyTheme(event.matches ? 'dark' : 'light');
+    if (typeof media.addEventListener === 'function') media.addEventListener('change', onSystemThemeChange);
+    else if (typeof media.addListener === 'function') media.addListener(onSystemThemeChange);
+  }
+}
+
+/* ---------- 导航 SDF 折射（最小移植自实验室 Phase 2.5 验收方案） ----------
+   真折射 = 圆角矩形 SDF 位移图 + feDisplacementMap：
+   中心严格零位移，边缘带 smoothstep 向内压缩（无整面噪声位移）。
+   背景扩散由滤镜内 feGaussianBlur(16) 承担，与 blur-only 态观感一致，
+   因此折射 ON/OFF 的唯一差异就是边缘位移（可像素级验证）。 */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
+const REFRACTION = {
+  margin: 48,     // 滤镜 region 外扩 px：覆盖 blur 3σ 与最大位移，防边缘材质断层
+  band: 30,       // 边缘折射带宽度 px（实际按 min 边 24% 自适应，clamp 20–72）
+  strength: 10,   // 最大位移 px（feDisplacementMap scale = strength × 2；Phase 2.5 验收默认值）
+  diffusion: 16,  // 滤镜内背景扩散 px（与 --glass-blur 一致）
+};
+
+function setupHeaderRefraction() {
+  const header = document.querySelector('.site-header');
+  const root = document.documentElement;
+  if (!header || root.classList.contains('no-glass')) return;
+  const defs = document.getElementById('sdf-defs');
+  if (!defs || typeof ResizeObserver === 'undefined') return;
+
+  const ua = navigator.userAgent;
+  const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua);
+  if (!chromium) return; // 其余引擎保持 blur-only（@supports 会误报 url() 支持，故用 UA 判定）
+
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  const shouldApply = () =>
+    !window.matchMedia('(max-width: 768px)').matches
+    && !window.matchMedia('(pointer: coarse)').matches;
+
+  // 悬浮胶囊的真实圆角来自计算样式（--nav-r: 20px），SDF 按它建模
+  const parseRadiusPx = (el, w, h) => {
+    const raw = getComputedStyle(el).borderTopLeftRadius;
+    const v = parseFloat(raw) || 0;
+    return Math.min(v, w / 2 - 1, h / 2 - 1);
+  };
+
+  /* 位移图：canvas 尺寸 = 元素 + 两侧 margin，元素矩形中心位于画布中心。
+     R/G 通道 = X/Y 位移分量（128 = 零位移）；距边缘 band 内沿法线向内压缩。 */
+  const buildMap = (w, h, radius) => {
+    const m = REFRACTION.margin;
+    const iw = Math.max(4, Math.round(w) + m * 2);
+    const ih = Math.max(4, Math.round(h) + m * 2);
+    const cv = document.createElement('canvas');
+    cv.width = iw; cv.height = ih;
+    const ctx = cv.getContext('2d');
+    const img = ctx.createImageData(iw, ih);
+    const d = img.data;
+    const hw = w / 2, hh = h / 2;
+    const ox = m + hw, oy = m + hh; // 元素矩形中心（canvas 坐标）
+    const r = Math.min(radius, hw - 1, hh - 1); // 胶囊圆角（非通栏直角）
+    const band = clamp(Math.min(w, h) * 0.24, 20, 72);
+    for (let y = 0; y < ih; y++) {
+      for (let x = 0; x < iw; x++) {
+        const idx = (y * iw + x) * 4;
+        const px = x + 0.5 - ox, py = y + 0.5 - oy;
+        const ax = Math.abs(px), ay = Math.abs(py);
+        const qx = ax - (hw - r), qy = ay - (hh - r);
+        let dist, nx = 0, ny = 0, corner = false;
+        if (qx > 0 && qy > 0) {          // 角部
+          const len = Math.hypot(qx, qy) || 1e-6;
+          dist = len - r;
+          nx = (qx / len) * Math.sign(px || 1);
+          ny = (qy / len) * Math.sign(py || 1);
+          corner = true;
+        } else if (qx > qy) {            // 左右边缘更近
+          dist = qx - r;
+          nx = Math.sign(px || 1);
+        } else {                          // 上下边缘更近 / 内部
+          dist = qy - r;
+          ny = Math.sign(py || 1);
+        }
+        let ux = 0, uy = 0;
+        if (dist > -band) {              // 仅边缘带位移，中心严格为零
+          const t = clamp(1 + dist / band, 0, 1);
+          let f = t * t * (3 - 2 * t); // smoothstep：C1 连续，内边界无变形分界线
+          if (corner) f = Math.min(f * 1.15, 1); // 角部曲率增益（实验室验收参数）
+          ux = -nx * f; uy = -ny * f;    // 向内：边缘压缩聚拢（真实玻璃边缘聚光方向）
+        }
+        d[idx] = Math.round(127.5 + ux * 127.5);
+        d[idx + 1] = Math.round(127.5 + uy * 127.5);
+        d[idx + 2] = 128;
+        d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv.toDataURL('image/png');
+  };
+
+  // 滤镜节点（全站唯一实例）：feGaussianBlur(扩散) → feImage(位移图) → feDisplacementMap
+  const filter = document.createElementNS(SVG_NS, 'filter');
+  filter.setAttribute('id', 'sdf-lens');
+  filter.setAttribute('color-interpolation-filters', 'sRGB');
+  const feBlur = document.createElementNS(SVG_NS, 'feGaussianBlur');
+  feBlur.setAttribute('in', 'SourceGraphic');
+  feBlur.setAttribute('stdDeviation', String(REFRACTION.diffusion));
+  feBlur.setAttribute('result', 'diffused');
+  const feImg = document.createElementNS(SVG_NS, 'feImage');
+  feImg.setAttribute('preserveAspectRatio', 'none');
+  feImg.setAttribute('result', 'map');
+  const feDisp = document.createElementNS(SVG_NS, 'feDisplacementMap');
+  feDisp.setAttribute('in', 'diffused');
+  feDisp.setAttribute('in2', 'map');
+  feDisp.setAttribute('scale', String(REFRACTION.strength * 2));
+  feDisp.setAttribute('xChannelSelector', 'R');
+  feDisp.setAttribute('yChannelSelector', 'G');
+  filter.append(feBlur, feImg, feDisp);
+  defs.appendChild(filter);
+
+  let lastW = 0, lastH = 0, rafId = 0;
+  const rebuild = () => {
+    const w = header.offsetWidth, h = header.offsetHeight;
+    if (w < 4 || h < 4) return;
+    if (w === lastW && h === lastH) return; // 尺寸未变不重建，防重复初始化
+    lastW = w; lastH = h;
+    const t0 = performance.now();
+    const url = buildMap(w, h, parseRadiusPx(header, w, h));
+    feImg.setAttribute('href', url);
+    feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
+    const m = REFRACTION.margin;
+    // region 外扩：blur 出界采样按透明填充会切掉边缘磨砂（实验室诊断实证）
+    filter.setAttribute('x', `${(-m / w) * 100}%`);
+    filter.setAttribute('y', `${(-m / h) * 100}%`);
+    filter.setAttribute('width', `${((w + m * 2) / w) * 100}%`);
+    filter.setAttribute('height', `${((h + m * 2) / h) * 100}%`);
+    header.dataset.sdfRebuildMs = (performance.now() - t0).toFixed(1);
+  };
+
+  const apply = () => {
+    if (!shouldApply()) {
+      header.classList.remove('svg-refraction'); // 移动端/触屏：折射归零，回退 blur-only
+      return;
+    }
+    rebuild();
+    // 滤镜节点就绪后再挂类，避免 url() 短暂指向空滤镜导致整条声明失效
+    header.classList.add('svg-refraction');
+  };
+
+  apply();
+  const ro = new ResizeObserver(() => {
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      if (header.classList.contains('svg-refraction')) rebuild();
+      else apply();
+    });
+  });
+  ro.observe(header);
+  window.matchMedia('(max-width: 768px)').addEventListener('change', apply);
+  window.matchMedia('(pointer: coarse)').addEventListener('change', apply);
+}
+
+/* ---------- 可选：导航滚动收缩（默认关闭，需要时把开关改为 true） ---------- */
+const NAV_CONDENSE_ENABLED = false;
+function setupNavCondense() {
+  if (!NAV_CONDENSE_ENABLED) return;
+  const header = document.querySelector('.site-header');
+  let lastY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    header.classList.toggle('nav-condensed', y > lastY && y > 120);
+    lastY = y;
+  }, { passive: true });
 }
 
 /* ---------- 用 GitHub 资料填充首屏数据 ---------- */
@@ -324,9 +374,11 @@ async function loadProjects() {
   }
 }
 
+setupNavigation();
 setupScrollEffects();
-setupScrollSpy();
-setupLibWatchdog();
-initGlassComponents();
+setupGlassSupport();
+setupThemeToggle();
+setupHeaderRefraction();
+setupNavCondense();
 loadProfile();
 loadProjects();
