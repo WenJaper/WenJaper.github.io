@@ -1028,7 +1028,11 @@ function setupMenuRefraction() {
    resize/跨档重建，失败静默降级为 blur-only。
    C2 逐组件决策（1.7 后半）：两枚按钮体量小（≤44px），画布开销可忽略，
    边缘弯折在浅色新背景上可辨——**桌面与移动均启用**（移动走 mobile 档参数），
-   C3 禁止仅因移动端统一关断，旧 768px/coarse 关断废止。 */
+   C3 禁止仅因移动端统一关断，旧 768px/coarse 关断废止。
+   C2 扩展接口（未来浮动工具栏等新玻璃控件）：HTML 声明
+   data-sdf-lens="<滤镜id>" 即自动接入按钮级折射（位移图按真实尺寸/圆角
+   建模，参数随桌面/移动档）；玻璃材质档位用 .glassy.l1/.l2/.l3 类声明。
+   既有两枚按钮保持硬编码目标，不受本接口影响。 */
 function setupButtonRefraction() {
   const root = document.documentElement;
   const defs = document.getElementById('sdf-defs');
@@ -1037,10 +1041,19 @@ function setupButtonRefraction() {
   const ua = navigator.userAgent;
   if (!/Chrome|Chromium|Edg\//.test(ua) || /Firefox|FxiOS/.test(ua)) return;
 
+  /* 声明式目标（C2 扩展接口）：data-sdf-lens 属性值即滤镜 id，
+     与硬编码目标合并后按元素去重（同元素只取首个目标，防双重初始化） */
+  const declared = [...document.querySelectorAll('[data-sdf-lens]')]
+    .filter((el) => !el.dataset.sdfReady)
+    .map((el) => ({ el, id: el.dataset.sdfLens, key: el.dataset.sdfLens }));
   const targets = [
     { el: document.querySelector('.theme-toggle'), id: 'sdf-lens-theme', key: 'theme' },
-    { el: document.querySelector('.to-top'), id: 'sdf-lens-totop', key: 'totop' }
-  ].filter((t) => t.el && !t.el.dataset.sdfReady);
+    { el: document.querySelector('.to-top'), id: 'sdf-lens-totop', key: 'totop' },
+    ...declared
+  ].filter((t, i, arr) => {
+    if (!t.el || t.el.dataset.sdfReady) return false;
+    return arr.findIndex((o) => o.el === t.el) === i;
+  });
   if (!targets.length) return;
 
   const parseRadiusPx = (el, w, h) => {
