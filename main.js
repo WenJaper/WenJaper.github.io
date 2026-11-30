@@ -1,14 +1,14 @@
 /* ============================================================
-   WenJaper 个人网站 · 液态玻璃交互
+   WenJaper 个人网站 · 液态玻璃交互（Phase 1：契约 v2.0 实施）
    无依赖、无构建步骤；所有内容来自本文件顶部配置或 GitHub 公开 API。
-   视觉体系（Phase 3 迁移 + 悬浮胶囊导航，B 平衡玻璃）：
-   - 导航为悬浮圆角液态玻璃胶囊（不再通栏吸顶）；
-   - 控制层（导航 / 幽灵按钮 / 状态卡 / 回顶）使用 .glassy 液态玻璃；
-     内容层（统计 / 技能 / 作品 / 联系）保持实色卡片。
+   视觉体系：
+   - 导航为悬浮圆角液态玻璃胶囊；控制层 .glassy（L1/L2 分档见 style.css）；
+     内容层保持实色卡片（L3，不上玻璃）。
    - 降级链路：不支持 backdrop-filter → .no-glass 实色；
-     Chromium → 结构检测 + 位移图生成校验 + 资源解码验证全部通过才挂 .svg-refraction
+     Chromium → 结构检测 + 位移图生成校验 + 资源解码验证全部通过才挂折射类
      （dataset.sdfState: active / suspended / degraded，degraded 为终态保留 blur-only）；
-     移动端 / 触屏 → 不开折射，blur 降为 12px。
+     折射桌面与移动均保留（C3），参数按视口+Pointer 分两档（refractionTier）；
+     能力检测替代 UA 嗅探须先经真实浏览器验证（1.8⑥ 纪律），验证前保留 UA 兜底。
    ============================================================ */
 
 const GITHUB_USER = 'WenJaper';
@@ -249,7 +249,7 @@ function setupThemeToggle() {
     toggle.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content', dark ? '#0b0d12' : '#f7f9fd');
+    if (themeColor) themeColor.setAttribute('content', dark ? '#0b0d12' : '#faf9f6');
 
     if (persist) {
       try {
@@ -279,6 +279,9 @@ function setupThemeToggle() {
    滤镜链不含 feGaussianBlur / saturate —— 折射 ON/OFF 的唯一差异就是位移场。 */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
+/* SDF 折射参数：桌面档为基础档；mobile 子对象为移动档覆盖项（C3 落地 1.8①）。
+   移动档初始值 = 标定起点（边缘更窄、强度更低以适配小面板与触屏帧率预算），
+   Phase 1 在新背景上经 r3-grid-verify 四视口实测复核（1.3 联动义务）。 */
 const REFRACTION = {
   margin: 48,       // 滤镜 region 外扩 px：覆盖最大位移，防边缘采样断层
   strength: 14,     // 最大背景位移 px（feDisplacementMap scale = strength × 2）
@@ -291,18 +294,37 @@ const REFRACTION = {
   yGain: 1.00,      // 修复上下边：与 X 同量级，不提高整体 strength
   cornerGain: 1.20, // 圆角过渡自然，避免角部过冲
   tangentGain: 0.50,   // 切向"枝条"延伸：沿边框向两端的横向位移（相对法向比例）
-  tangentGamma: 3.80   // 切向集中在贴边薄层（外层 ~10% 深度最强，向内快速衰减）
+  tangentGamma: 3.80,  // 切向集中在贴边薄层（外层 ~10% 深度最强，向内快速衰减）
+  mobile: {
+    strength: 10,
+    bandRatio: 0.26,
+    bandMin: 12,
+    bandMax: 18,
+    margin: 40,
+  }
 };
+
+/* 分档判定第一维（SPEC §1.2.1 四维之一）：视口尺寸 + Pointer 类型共同决定档位归属。
+   能力降级（第二维）由 no-glass/UA 兜底判定；性能优化（第三维）由 rAF 合并与
+   重建频率控制承担——三维各司其职，不得合并为单一 isMobile 判断。 */
+const TIER_MQ = '(max-width: 900px), (pointer: coarse)';
+function refractionTier() {
+  return window.matchMedia(TIER_MQ).matches
+    ? { ...REFRACTION, ...REFRACTION.mobile }
+    : REFRACTION;
+}
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
-/* 位移图生成（header 与移动端菜单面板共用）：
+/* 位移图生成（header / 菜单面板 / 按钮共用）：
    canvas 尺寸 = 元素 + 两侧 margin，元素矩形中心位于画布中心。
    R/G 通道 = X/Y 位移分量（127.5 = 零位移）：
    法向分量 t^gamma + bulge 非线性剖面把位移压向边缘，中心严格为零；
-   切向"枝条"分量沿边框向两端摊开，t^tangentGamma 集中在贴边薄层。 */
-function buildSdfMap(w, h, radius) {
-  const m = REFRACTION.margin;
+   切向"枝条"分量沿边框向两端摊开，t^tangentGamma 集中在贴边薄层。
+   tier = 桌面档 / 移动档参数（C3 分档，见 refractionTier）。 */
+function buildSdfMap(w, h, radius, tier) {
+  const P = tier || REFRACTION;
+  const m = P.margin;
   const iw = Math.max(4, Math.round(w) + m * 2);
   const ih = Math.max(4, Math.round(h) + m * 2);
   const cv = document.createElement('canvas');
@@ -313,7 +335,7 @@ function buildSdfMap(w, h, radius) {
   const hw = w / 2, hh = h / 2;
   const ox = m + hw, oy = m + hh; // 元素矩形中心（canvas 坐标）
   const r = Math.min(radius, hw - 1, hh - 1); // 胶囊圆角（非通栏直角）
-  const band = clamp(Math.min(w, h) * REFRACTION.bandRatio, REFRACTION.bandMin, REFRACTION.bandMax);
+  const band = clamp(Math.min(w, h) * P.bandRatio, P.bandMin, P.bandMax);
   for (let y = 0; y < ih; y++) {
     for (let x = 0; x < iw; x++) {
       const idx = (y * iw + x) * 4;
@@ -337,13 +359,13 @@ function buildSdfMap(w, h, radius) {
       let ux = 0, uy = 0;
       if (dist > -band) {              // 仅边缘带位移，中心严格为零
         const t = clamp(1 + dist / band, 0, 1); // 0 = 带内缘，1 = 玻璃边界
-        const curve = Math.pow(t, REFRACTION.gamma)
-          * (1 + REFRACTION.bulge * Math.sin(Math.PI * t));
-        let fx = clamp(curve * REFRACTION.xGain, 0, 1);
-        let fy = clamp(curve * REFRACTION.yGain, 0, 1);
+        const curve = Math.pow(t, P.gamma)
+          * (1 + P.bulge * Math.sin(Math.PI * t));
+        let fx = clamp(curve * P.xGain, 0, 1);
+        let fy = clamp(curve * P.yGain, 0, 1);
         if (corner) {
-          fx = clamp(fx * REFRACTION.cornerGain, 0, 1);
-          fy = clamp(fy * REFRACTION.cornerGain, 0, 1);
+          fx = clamp(fx * P.cornerGain, 0, 1);
+          fy = clamp(fy * P.cornerGain, 0, 1);
         }
         ux = -nx * fx; uy = -ny * fy;  // 向内采样 = 边缘聚光放大
         /* 切向"枝条"分量：光沿边框向两端延伸（树干向左右长出枝条）。
@@ -351,7 +373,7 @@ function buildSdfMap(w, h, radius) {
            左/右边带 → 竖直分量（上半向上、下半向下）；
            角部 → 法向旋转 90° 取远离中心一侧，与圆角走向衔接。
            强度按 t^tangentGamma 集中在贴边薄层，避免摊薄法向折射主体。 */
-        const ft = Math.pow(t, REFRACTION.tangentGamma) * REFRACTION.tangentGain;
+        const ft = Math.pow(t, P.tangentGamma) * P.tangentGain;
         if (ft > 0.001) {
           if (corner) {
             /* 角部延续平直边的"枝条"规则：按最近顶点轴向选分支方向 ——
@@ -407,6 +429,10 @@ function setupHeaderRefraction() {
   const defs = document.getElementById('sdf-defs');
   if (!defs || typeof ResizeObserver === 'undefined') return;
 
+  /* 1.8⑥ 能力检测纪律：以能力检测替代 UA 嗅探为目标，但候选方案须先在真实浏览器
+     验证可靠后才替换（设计候选 → 真实浏览器验证 → 确认后替换）；iOS Safari 的
+     SVG-in-backdrop 能力无真机证据（BLOCKED），桌面 Chromium + 移动仿真均无法代表
+     Safari 行为——验证前保留现有 UA 兜底逻辑，不得先删旧逻辑再假设新方案可靠。 */
   const ua = navigator.userAgent;
   const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua);
   if (!chromium) return; // 其余引擎保持 blur-only（@supports 会误报 url() 支持，故用 UA 判定）
@@ -417,9 +443,8 @@ function setupHeaderRefraction() {
   header.dataset.sdfReady = '1';
   header.dataset.sdfState = 'init';
 
-  const shouldApply = () =>
-    !window.matchMedia('(max-width: 768px)').matches
-    && !window.matchMedia('(pointer: coarse)').matches;
+  /* C3：桌面与移动均保留折射——不再按移动端断点挂起（旧 shouldApply 关断已废止），
+     档位切换 = 以对应档参数重建位移图 + 更新 feDisplacementMap scale。 */
 
   // 悬浮胶囊的真实圆角来自计算样式（--nav-r: 20px），SDF 按它建模
   const parseRadiusPx = (el, w, h) => {
@@ -429,10 +454,14 @@ function setupHeaderRefraction() {
   };
 
   // 滤镜节点（header 实例）：feImage(位移图) → feDisplacementMap（纯位移，无扩散/饱和）
+  // 初始 scale 按加载时刻档位（移动端加载即移动档）；feDisp 引用供跨档更新 scale
+  const initTier = refractionTier();
   let filter;
   let feImg; // rebuild 需要：提留在 try 外保持作用域可用
+  let feDisp;
   try {
-    ({ filter, feImg } = createSdfFilter(defs, 'sdf-lens', REFRACTION.strength * 2));
+    ({ filter, feImg } = createSdfFilter(defs, 'sdf-lens', initTier.strength * 2));
+    feDisp = filter.querySelector('feDisplacementMap');
   } catch (error) {
     header.dataset.sdfState = 'degraded';
     header.dataset.sdfReason = `filter-build:${error.message}`;
@@ -442,28 +471,33 @@ function setupHeaderRefraction() {
   // 结构自检（检测层 1/3：结构检测——节点存在且参数正确）
   if (filter.childNodes.length !== 2
     || !filter.querySelector('feImage[result="map"]')
-    || filter.querySelector('feDisplacementMap')?.getAttribute('scale') !== String(REFRACTION.strength * 2)
+    || filter.querySelector('feDisplacementMap')?.getAttribute('scale') !== String(initTier.strength * 2)
     || filter.querySelector('feDisplacementMap')?.getAttribute('in') !== 'SourceGraphic') {
     header.dataset.sdfState = 'degraded';
     header.dataset.sdfReason = 'filter-structure-mismatch';
     return;
   }
 
-  let lastW = 0, lastH = 0, rafId = 0;
-  const rebuild = () => {
+  let lastW = 0, lastH = 0, lastScale = 0, rafId = 0;
+  const rebuild = (tier) => {
     const w = header.offsetWidth, h = header.offsetHeight;
     if (w < 4 || h < 4) return null;
-    if (w === lastW && h === lastH) return feImg.getAttribute('href'); // 尺寸未变不重建，防重复初始化
-    lastW = w; lastH = h;
+    const scale = tier.strength * 2;
+    // 尺寸与档位均未变才跳过（跨档重建：margin/band/strength 均随档位变化）
+    if (w === lastW && h === lastH && scale === lastScale && feImg.getAttribute('href')) {
+      return feImg.getAttribute('href');
+    }
+    lastW = w; lastH = h; lastScale = scale;
     const t0 = performance.now();
-    const url = buildSdfMap(w, h, parseRadiusPx(header, w, h));
+    const url = buildSdfMap(w, h, parseRadiusPx(header, w, h), tier);
     // 生成结果校验：toDataURL 极端环境（内存不足 / 画布受限）可能返回空壳 URL
     if (!/^data:image\/png;base64,/.test(url) || url.length < 100) {
       throw new Error(`map-gen-invalid(len=${url.length})`);
     }
     feImg.setAttribute('href', url);
     feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
-    const m = REFRACTION.margin;
+    feDisp.setAttribute('scale', String(scale)); // 跨档同步位移强度（scale 属 feDisplacementMap）
+    const m = tier.margin;
     // region 外扩：覆盖最大位移，避免边缘采样被透明填充切断
     filter.setAttribute('x', `${(-m / w) * 100}%`);
     filter.setAttribute('y', `${(-m / h) * 100}%`);
@@ -521,15 +555,10 @@ function setupHeaderRefraction() {
 
   const apply = () => {
     if (header.dataset.sdfState === 'degraded') return; // 已降级：保持 blur-only，不再尝试
-    if (!shouldApply()) {
-      header.classList.remove('svg-refraction'); // 移动端/触屏：折射归零，回退 blur-only
-      header.dataset.sdfState = 'suspended';
-      return;
-    }
-    header.dataset.sdfState = 'active';
+    header.dataset.sdfState = 'active'; // C3：桌面/移动均激活，仅参数分档
     let url;
     try {
-      url = rebuild();
+      url = rebuild(refractionTier());
     } catch (error) {
       degrade(`rebuild:${error.message}`);
       return;
@@ -548,8 +577,8 @@ function setupHeaderRefraction() {
     rafId = requestAnimationFrame(apply);
   });
   ro.observe(header);
-  window.matchMedia('(max-width: 768px)').addEventListener('change', apply);
-  window.matchMedia('(pointer: coarse)').addEventListener('change', apply);
+  /* 档位切换（视口/指针跨越 900px/coarse 边界）：以新档参数重建（1.8⑤） */
+  window.matchMedia(TIER_MQ).addEventListener('change', apply);
 }
 
 /* ---------- 导航细文字自适应底色（内容侧信号，替代实验室 canvas 像素采样） ----------
@@ -618,19 +647,6 @@ function setupNavTextAdapt() {
   const themeBtn = document.getElementById('theme-toggle');
   if (themeBtn) themeBtn.addEventListener('click', () => setTimeout(schedule, 0));
   schedule();
-}
-
-/* ---------- 可选：导航滚动收缩（默认关闭，需要时把开关改为 true） ---------- */
-const NAV_CONDENSE_ENABLED = false;
-function setupNavCondense() {
-  if (!NAV_CONDENSE_ENABLED) return;
-  const header = document.querySelector('.site-header');
-  let lastY = window.scrollY;
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    header.classList.toggle('nav-condensed', y > lastY && y > 120);
-    lastY = y;
-  }, { passive: true });
 }
 
 /* ---------- 用 GitHub 资料填充首屏数据 ---------- */
@@ -931,58 +947,88 @@ function setupMagneticButtons() {
 /* ---------- 移动端菜单面板 SDF 折射：水滴铺张全程液态玻璃 ----------
    面板常驻渲染（clip-path 控制可见），位移图按面板真实尺寸建模。
    水滴 clip 从按钮中心扩散：clip 区域小 → 落在位移场中心（零位移），
-   扩到面板边缘 → 边缘折射带浮现并对齐，全程玻璃折射无违和。 */
+   扩到面板边缘 → 边缘折射带浮现并对齐，全程玻璃折射无违和。
+   C3：折射类仅在面板处于 body 悬挂态（折射生效前提）时挂载；
+   桌面行内布局（≥900px）折射无 CSS 作用点，摘类避免死残留（1.8④）。 */
 function setupMenuRefraction() {
   const links = document.querySelector('.nav-links');
   const defs = document.getElementById('sdf-defs');
   if (!links || !defs || typeof ResizeObserver === 'undefined') return;
+  /* 1.8⑥ 纪律：能力检测替换 UA 前述同 header——候选方案未经真机验证前保留 UA 兜底 */
   const ua = navigator.userAgent;
   const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua);
   if (!chromium) return; // 其余引擎保持 blur-only
   if (links.dataset.sdfReady) return;
   links.dataset.sdfReady = '1';
   links.dataset.sdfState = 'init';
-  let filter, feImg;
+  const initTier = refractionTier();
+  let filter, feImg, feDisp;
   try {
-    ({ filter, feImg } = createSdfFilter(defs, 'sdf-lens-menu', REFRACTION.strength * 2));
+    ({ filter, feImg } = createSdfFilter(defs, 'sdf-lens-menu', initTier.strength * 2));
+    feDisp = filter.querySelector('feDisplacementMap');
   } catch (error) {
     links.dataset.sdfState = 'degraded';
     links.dataset.sdfReason = `filter-build:${error.message}`;
     return;
   }
-  let lastW = 0, lastH = 0;
+  let lastW = 0, lastH = 0, lastScale = 0, rafId = 0;
   const rebuild = () => {
+    const tier = refractionTier(); // 档位随视口/指针实时判定（C3 分档）
+    const scale = tier.strength * 2;
+    if (links.parentElement !== document.body) {
+      // 桌面行内布局：折射类无作用点，摘除（1.8④ 断点迁移清理）；
+      // 清零几何缓存——迁回移动端时强制全量重建，折射类必定恢复
+      links.classList.remove('menu-refraction');
+      if (links.dataset.sdfState !== 'degraded') links.dataset.sdfState = 'suspended';
+      lastW = 0; lastH = 0; lastScale = 0;
+      return;
+    }
     try {
       const w = links.offsetWidth, h = links.offsetHeight;
       if (w < 40 || h < 40) return;
-      if (w === lastW && h === lastH) return;
-      lastW = w; lastH = h;
+      // 几何与档位均未变且类在位 → 跳过重建（防重复初始化）
+      if (w === lastW && h === lastH && scale === lastScale && links.classList.contains('menu-refraction')) return;
+      lastW = w; lastH = h; lastScale = scale;
       const radius = Math.min(parseFloat(getComputedStyle(links).borderTopLeftRadius) || 16, w / 2 - 1, h / 2 - 1);
-      const url = buildSdfMap(w, h, radius);
+      const url = buildSdfMap(w, h, radius, tier);
       if (!/^data:image\/png;base64,/.test(url) || url.length < 100) throw new Error('map-gen-invalid');
       feImg.setAttribute('href', url);
       feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
-      const m = REFRACTION.margin;
+      feDisp.setAttribute('scale', String(scale));
+      const m = tier.margin;
       filter.setAttribute('x', `${(-m / w) * 100}%`);
       filter.setAttribute('y', `${(-m / h) * 100}%`);
       filter.setAttribute('width', `${((w + m * 2) / w) * 100}%`);
       filter.setAttribute('height', `${((h + m * 2) / h) * 100}%`);
       links.dataset.sdfState = 'active';
+      links.classList.add('menu-refraction');
     } catch (error) {
+      links.classList.remove('menu-refraction');
       links.dataset.sdfState = 'degraded';
       links.dataset.sdfReason = `map-gen:${error.message}`;
     }
   };
-  new ResizeObserver(() => rebuild()).observe(links);
+  /* RO 回调 rAF 合并（1.8③）：横竖屏切换 / iOS 地址栏伸缩连续触发时每帧至多一次 rebuild */
+  new ResizeObserver(() => {
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(rebuild);
+  }).observe(links);
+  /* 跨档/跨断点迁移兜底：尺寸未变时 RO 不触发，显式重判挂载与档位 */
+  window.matchMedia(TIER_MQ).addEventListener('change', () => {
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(rebuild);
+  });
   rebuild();
-  if (links.dataset.sdfState === 'active') links.classList.add('menu-refraction');
 }
 
 /* ---------- 按钮级 SDF 边缘折射：主题开关 + 回到顶部 ----------
    两枚按钮都不在任何 backdrop root 内（header 的 backdrop-filter 会困住
    后代采样，见菜单面板 Round 6 教训），位移折射真实生效。
-   与导航同参数（strength 14 / band 按短边 30%），按各自真实尺寸与圆角
-   建位移图；Chromium 专用，resize 重建，失败静默降级为 blur-only。 */
+   按各自真实尺寸与圆角建位移图；Chromium 专用（1.8⑥ UA 兜底保留），
+   resize/跨档重建，失败静默降级为 blur-only。
+   C2 逐组件决策（1.7 后半）：两枚按钮体量小（≤44px），画布开销可忽略，
+   边缘弯折在浅色新背景上可辨——**桌面与移动均启用**（移动走 mobile 档参数），
+   C3 禁止仅因移动端统一关断，旧 768px/coarse 关断废止。 */
 function setupButtonRefraction() {
   const root = document.documentElement;
   const defs = document.getElementById('sdf-defs');
@@ -990,13 +1036,12 @@ function setupButtonRefraction() {
   if (typeof ResizeObserver === 'undefined') return;
   const ua = navigator.userAgent;
   if (!/Chrome|Chromium|Edg\//.test(ua) || /Firefox|FxiOS/.test(ua)) return;
-  if (window.matchMedia('(max-width: 768px)').matches
-    || window.matchMedia('(pointer: coarse)').matches) return; // 与导航折射同一启用面
 
   const targets = [
     { el: document.querySelector('.theme-toggle'), id: 'sdf-lens-theme', key: 'theme' },
     { el: document.querySelector('.to-top'), id: 'sdf-lens-totop', key: 'totop' }
   ].filter((t) => t.el && !t.el.dataset.sdfReady);
+  if (!targets.length) return;
 
   const parseRadiusPx = (el, w, h) => {
     const raw = getComputedStyle(el).borderTopLeftRadius;
@@ -1004,29 +1049,34 @@ function setupButtonRefraction() {
     return Math.min(v, w / 2 - 1, h / 2 - 1);
   };
 
+  const rebuilders = []; // 档位切换时统一触发（按钮尺寸跨档常不变，RO 不一定触发）
   targets.forEach((t) => {
     t.el.dataset.sdfReady = '1';
     t.el.dataset.sdfState = 'init';
-    let filter, feImg, lastW = 0, lastH = 0;
+    const initTier = refractionTier();
+    let filter, feImg, feDisp, lastW = 0, lastH = 0, lastScale = 0, rafId = 0;
     try {
-      ({ filter, feImg } = createSdfFilter(defs, t.id, REFRACTION.strength * 2));
+      ({ filter, feImg } = createSdfFilter(defs, t.id, initTier.strength * 2));
+      feDisp = filter.querySelector('feDisplacementMap');
     } catch (error) {
       t.el.dataset.sdfState = 'degraded';
       return;
     }
-    const rebuild = () => {
+    const rebuild = (tier) => {
       const w = t.el.offsetWidth, h = t.el.offsetHeight;
       if (w < 4 || h < 4) return;
-      if (w === lastW && h === lastH) return;
-      lastW = w; lastH = h;
+      const scale = tier.strength * 2;
+      if (w === lastW && h === lastH && scale === lastScale) return;
+      lastW = w; lastH = h; lastScale = scale;
       try {
-        const url = buildSdfMap(w, h, parseRadiusPx(t.el, w, h));
+        const url = buildSdfMap(w, h, parseRadiusPx(t.el, w, h), tier);
         if (!/^data:image\/png;base64,/.test(url) || url.length < 100) {
           throw new Error(`map-gen-invalid(len=${url.length})`);
         }
         feImg.setAttribute('href', url);
         feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
-        const m = REFRACTION.margin;
+        feDisp.setAttribute('scale', String(scale));
+        const m = tier.margin;
         filter.setAttribute('x', `${(-m / w) * 100}%`);
         filter.setAttribute('y', `${(-m / h) * 100}%`);
         filter.setAttribute('width', `${((w + m * 2) / w) * 100}%`);
@@ -1039,8 +1089,18 @@ function setupButtonRefraction() {
         t.el.dataset.sdfReason = `map-gen:${error.message}`;
       }
     };
-    new ResizeObserver(() => rebuild()).observe(t.el);
-    rebuild();
+    /* RO 回调 rAF 合并（1.8③） */
+    const scheduleRebuild = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => rebuild(refractionTier()));
+    };
+    new ResizeObserver(scheduleRebuild).observe(t.el);
+    rebuild(initTier);
+    rebuilders.push(scheduleRebuild);
+  });
+  /* 档位切换（1.8⑤）：以新档参数重建全部按钮 */
+  window.matchMedia(TIER_MQ).addEventListener('change', () => {
+    rebuilders.forEach((fn) => fn());
   });
 }
 
@@ -1052,7 +1112,6 @@ setupThemeDock();
 setupHeaderRefraction();
 setupButtonRefraction();
 setupNavTextAdapt();
-setupNavCondense();
 setupMenuRefraction();
 setupMagneticButtons();
 loadProfile();

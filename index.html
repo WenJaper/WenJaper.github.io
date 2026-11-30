@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f7f9fd" />
+  <meta name="theme-color" content="#faf9f6" />
   <title>WenJaper · 个人网站</title>
   <meta name="description" content="WenJaper 的个人网站：关于我、技能、作品与联系方式。" />
   <meta property="og:title" content="WenJaper · 个人网站" />
@@ -20,37 +20,9 @@
     <defs id="sdf-defs"></defs>
   </svg>
 
-  <!-- 固定背景层：渐变底色与电路线路 / 节点；不叠加漂浮光斑动画 -->
-  <div class="bg-scene" aria-hidden="true">
-    <svg class="bg-circuit" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-      <g fill="none" stroke="#6366f1" stroke-width="2" stroke-opacity="0.18" stroke-linecap="round">
-        <path d="M-20 140 H300 L360 200 H620" />
-        <path d="M1460 100 H1180 L1120 160 H960" />
-        <path d="M-20 760 H180 L240 820 H520" />
-        <path d="M1460 700 H1240 L1180 760 H900" />
-        <path d="M-20 420 H140 L200 480 H420" />
-        <path d="M1460 500 H1320 L1260 560 H1100" />
-        <path d="M760 940 V800 L820 740 H980" />
-        <path d="M620 -20 V120 L560 180 H420" />
-      </g>
-      <g fill="#6366f1" fill-opacity="0.22">
-        <circle cx="620" cy="200" r="4" /><circle cx="960" cy="160" r="4" />
-        <circle cx="520" cy="820" r="4" /><circle cx="900" cy="760" r="4" />
-        <circle cx="420" cy="480" r="4" /><circle cx="1100" cy="560" r="4" />
-        <circle cx="980" cy="740" r="4" /><circle cx="420" cy="180" r="4" />
-        <circle cx="100" cy="640" r="3" /><circle cx="124" cy="640" r="3" />
-        <circle cx="148" cy="640" r="3" /><circle cx="172" cy="640" r="3" />
-      </g>
-      <g fill="none" stroke="#06b6d4" stroke-width="2" stroke-opacity="0.16" stroke-linecap="round">
-        <path d="M-20 600 H160 L220 660 H480" />
-        <path d="M1460 260 H1260 L1200 320 H1020" />
-        <path d="M880 -20 V100 L940 160 H1080" />
-      </g>
-      <g fill="#06b6d4" fill-opacity="0.18">
-        <circle cx="480" cy="660" r="4" /><circle cx="1020" cy="320" r="4" /><circle cx="1080" cy="160" r="4" />
-      </g>
-    </svg>
-  </div>
+  <!-- 固定背景层：C1 背景（暖白渐变基底 + 静态颗粒 + 柔和空间光影）；
+       颗粒与光影全部在 style.css 的 .bg-scene 内实现（无动画） -->
+  <div class="bg-scene" aria-hidden="true"></div>
 
   <a class="skip-link" href="#main">跳到主要内容</a>
 
@@ -84,7 +56,7 @@
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#projects">查看作品 <span aria-hidden="true">→</span></a>
-            <a class="btn btn-ghost glassy" href="#contact">联系我</a>
+            <a class="btn btn-ghost glassy l2" href="#contact">联系我</a>
           </div>
           <div class="socials">
             <a href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页">
@@ -99,7 +71,7 @@
         </div>
 
         <div class="hero-visual reveal">
-          <div class="status-card glassy">
+          <div class="status-card glassy l2">
             <span class="status-dot" aria-hidden="true"></span>
             <span>持续构建中</span>
           </div>
