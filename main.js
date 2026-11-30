@@ -662,7 +662,10 @@ async function loadProfile() {
   }
 }
 
-/* ---------- 用公开仓库生成作品卡片 ---------- */
+/* ---------- 用公开仓库生成作品卡片 ----------
+   Phase 2 Home 改造（2026-11-30）：首页作品区改为「精选大卡 + 证据带」，
+   本函数不再被调用；函数体与 API_REPOS 常量保留，供 Phase 2 /projects/
+   栏目页复用（禁止重复实现）。恢复调用前先恢复首页 project-grid 容器。 */
 async function loadProjects() {
   try {
     const repos = await getJson(API_REPOS);
@@ -1128,4 +1131,4 @@ setupNavTextAdapt();
 setupMenuRefraction();
 setupMagneticButtons();
 loadProfile();
-loadProjects();
+// loadProjects()：首页已改为精选大卡+证据带（Phase 2 Home），本函数迁移至 /projects/ 栏目页后再恢复调用
