@@ -155,7 +155,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-6) 0; }
    禁项自查：Siri Wave ⛔ feTurbulence ⛔ 漂浮 blob 动画 ⛔ sheen 扫光 ⛔
    卡通插画 ⛔ 密集线路网格 ⛔ 发光科技符号 ⛔（原电路 SVG 已随 C1 移除） */
 .bg-scene {
-  --bg-curve: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%271600%27%20height%3D%271200%27%20viewBox%3D%270%200%201600%201200%27%20preserveAspectRatio%3D%27xMidYMin%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27w%27%20x%3D%27-25%25%27%20y%3D%27-25%25%27%20width%3D%27150%25%27%20height%3D%27150%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2710%27%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20filter%3D%27url%28%23w%29%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M%20-200%2046%20C%20240%20132%20620%20-18%201010%2058%20S%201520%20128%201840%2034%27%20stroke%3D%27%23c9bda8%27%20stroke-opacity%3D%270.28%27%20stroke-width%3D%27118%27%2F%3E%3Cpath%20d%3D%27M%20-260%20210%20C%20240%20300%20560%20420%20900%20470%20S%201480%20560%201860%20520%27%20stroke%3D%27%23dbd2c1%27%20stroke-opacity%3D%270.30%27%20stroke-width%3D%27200%27%2F%3E%3Cpath%20d%3D%27M%20-200%20880%20C%20300%20760%20640%20700%201040%20660%20S%201520%20590%201840%20640%27%20stroke%3D%27%23c6b9a3%27%20stroke-opacity%3D%270.24%27%20stroke-width%3D%27160%27%2F%3E%3Cpath%20d%3D%27M%20-200%201070%20C%20340%201010%20700%201120%201080%201046%20S%201520%20986%201860%201040%27%20stroke%3D%27%23d2c8b6%27%20stroke-opacity%3D%270.22%27%20stroke-width%3D%2796%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --bg-curve: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%271600%27%20height%3D%271200%27%20viewBox%3D%270%200%201600%201200%27%20preserveAspectRatio%3D%27xMidYMin%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27w%27%20x%3D%27-25%25%27%20y%3D%27-25%25%27%20width%3D%27150%25%27%20height%3D%27150%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2710%27%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20filter%3D%27url%28%23w%29%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M%20-200%2046%20C%20240%20132%20620%20-18%201010%2058%20S%201520%20128%201840%2034%27%20stroke%3D%27%23c9bda8%27%20stroke-opacity%3D%270.34%27%20stroke-width%3D%27118%27%2F%3E%3Cpath%20d%3D%27M%20-260%20210%20C%20240%20300%20560%20420%20900%20470%20S%201480%20560%201860%20520%27%20stroke%3D%27%23dbd2c1%27%20stroke-opacity%3D%270.30%27%20stroke-width%3D%27200%27%2F%3E%3Cpath%20d%3D%27M%20-200%20880%20C%20300%20760%20640%20700%201040%20660%20S%201520%20590%201840%20640%27%20stroke%3D%27%23c6b9a3%27%20stroke-opacity%3D%270.24%27%20stroke-width%3D%27160%27%2F%3E%3Cpath%20d%3D%27M%20-200%201070%20C%20340%201010%20700%201120%201080%201046%20S%201520%20986%201860%201040%27%20stroke%3D%27%23d2c8b6%27%20stroke-opacity%3D%270.22%27%20stroke-width%3D%2796%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   position: fixed; inset: 0; z-index: -2; overflow: hidden;
   background-color: #faf9f6;
   background-image:
@@ -171,7 +171,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-6) 0; }
   background-position: center top, 0 0, center, center, center, center, center;
 }
 body.dark .bg-scene {
-  --bg-curve: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%271600%27%20height%3D%271200%27%20viewBox%3D%270%200%201600%201200%27%20preserveAspectRatio%3D%27xMidYMin%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27w%27%20x%3D%27-25%25%27%20y%3D%27-25%25%27%20width%3D%27150%25%27%20height%3D%27150%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2710%27%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20filter%3D%27url%28%23w%29%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M%20-200%2046%20C%20240%20132%20620%20-18%201010%2058%20S%201520%20128%201840%2034%27%20stroke%3D%27%238fa4d2%27%20stroke-opacity%3D%270.12%27%20stroke-width%3D%27118%27%2F%3E%3Cpath%20d%3D%27M%20-260%20210%20C%20240%20300%20560%20420%20900%20470%20S%201480%20560%201860%20520%27%20stroke%3D%27%237f93bd%27%20stroke-opacity%3D%270.09%27%20stroke-width%3D%27200%27%2F%3E%3Cpath%20d%3D%27M%20-200%20880%20C%20300%20760%20640%20700%201040%20660%20S%201520%20590%201840%20640%27%20stroke%3D%27%238fa4d2%27%20stroke-opacity%3D%270.10%27%20stroke-width%3D%27160%27%2F%3E%3Cpath%20d%3D%27M%20-200%201070%20C%20340%201010%20700%201120%201080%201046%20S%201520%20986%201860%201040%27%20stroke%3D%27%236b7fa8%27%20stroke-opacity%3D%270.07%27%20stroke-width%3D%2796%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --bg-curve: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%271600%27%20height%3D%271200%27%20viewBox%3D%270%200%201600%201200%27%20preserveAspectRatio%3D%27xMidYMin%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27w%27%20x%3D%27-25%25%27%20y%3D%27-25%25%27%20width%3D%27150%25%27%20height%3D%27150%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2710%27%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20filter%3D%27url%28%23w%29%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M%20-200%2046%20C%20240%20132%20620%20-18%201010%2058%20S%201520%20128%201840%2034%27%20stroke%3D%27%238fa4d2%27%20stroke-opacity%3D%270.14%27%20stroke-width%3D%27118%27%2F%3E%3Cpath%20d%3D%27M%20-260%20210%20C%20240%20300%20560%20420%20900%20470%20S%201480%20560%201860%20520%27%20stroke%3D%27%237f93bd%27%20stroke-opacity%3D%270.09%27%20stroke-width%3D%27200%27%2F%3E%3Cpath%20d%3D%27M%20-200%20880%20C%20300%20760%20640%20700%201040%20660%20S%201520%20590%201840%20640%27%20stroke%3D%27%238fa4d2%27%20stroke-opacity%3D%270.10%27%20stroke-width%3D%27160%27%2F%3E%3Cpath%20d%3D%27M%20-200%201070%20C%20340%201010%20700%201120%201080%201046%20S%201520%20986%201860%201040%27%20stroke%3D%27%236b7fa8%27%20stroke-opacity%3D%270.07%27%20stroke-width%3D%2796%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   background-color: #0e1015;
   background-image:
     var(--bg-curve),
@@ -231,11 +231,17 @@ body.dark .glassy::before {
   --nav-adapt-rgb: 15, 23, 42;
   --nav-tint-rgb: 255, 255, 255;
   --nav-tint-alpha: 0.10;
-  --nav-blur: 3px;
+  --nav-blur: 2px;
   --nav-sat: 1.5;
   background: rgba(var(--nav-tint-rgb), calc(var(--nav-tint-alpha) + var(--nav-adapt-alpha)));
   border: 0;
-  box-shadow: none;
+  /* 1px 切面：上/左受光，下/右背光。不用 border（会形成整圈白描边），
+     只用 inset 阴影贴内壁，圆角处由 ::before/::after 的角部径向光衔接。 */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.40),
+    inset 1px 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(8, 12, 26, 0.10),
+    inset -1px 0 0 rgba(8, 12, 26, 0.05);
 }
 /* ---------- 导航方向性边缘光影（iOS Liquid Glass 厚度感近似） ----------
    六个独立参数，全部向内部平滑衰减；不参与折射、不覆盖文字（nav z-index:1）。
@@ -243,36 +249,47 @@ body.dark .glassy::before {
    光影只做"厚度暗示"，不得盖住 SDF 折射带（边缘 ~30px）的弯光。
    左上受光 / 右下背光，避免"贴上去的光斑"：gradient 覆盖整边并沿边衰减。 */
 .site-header.glassy.glassy {
-  --edge-top-hl: 0.12;      /* 上边缘高光强度 */
-  --edge-left-hl: 0.04;     /* 左边缘高光强度 */
-  --edge-bottom-sh: 0.08;   /* 下边缘暗部强度（厚度感） */
-  --edge-right-sh: 0.03;    /* 右边缘暗部强度 */
-  --edge-corner-tl: 0.07;   /* 左上角反射 */
-  --edge-corner-br: 0.06;   /* 右下角暗反射 */
+  /* Phase 2.3：边缘光学重标。位移折射只对「有细节的背景」可见，顶部是平滑
+     光带时位移几乎不可辨；真正给出厚度感的是贴边的亮度调制。强度上调但
+     覆盖范围收窄到 5-8%（原 10-16%），让光只贴在玻璃边上，不铺满整板。 */
+  --edge-top-hl: 0.26;      /* 上边缘高光强度 */
+  --edge-left-hl: 0.12;     /* 左边缘高光强度 */
+  --edge-bottom-sh: 0.16;   /* 下边缘暗部强度（厚度感） */
+  --edge-right-sh: 0.07;    /* 右边缘暗部强度 */
+  --edge-corner-tl: 0.14;   /* 左上角反射 */
+  --edge-corner-br: 0.12;   /* 右下角暗反射 */
 }
 body.dark .site-header.glassy.glassy {
-  --edge-top-hl: 0.08;
-  --edge-left-hl: 0.03;
-  --edge-bottom-sh: 0.10;
-  --edge-right-sh: 0.06;
-  --edge-corner-tl: 0.04;
-  --edge-corner-br: 0.08;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 1px 0 0 rgba(255, 255, 255, 0.03),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+    inset -1px 0 0 rgba(0, 0, 0, 0.18);
+  --edge-top-hl: 0.12;
+  --edge-left-hl: 0.06;
+  --edge-bottom-sh: 0.20;
+  --edge-right-sh: 0.10;
+  --edge-corner-tl: 0.09;
+  --edge-corner-br: 0.14;
 }
 .site-header.glassy.glassy::before {
   content: ""; position: absolute; inset: 0; z-index: 0;
   border-radius: inherit; pointer-events: none; display: block;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, var(--edge-top-hl)), rgba(255, 255, 255, 0) 14%),
-    linear-gradient(90deg, rgba(255, 255, 255, var(--edge-left-hl)), rgba(255, 255, 255, 0) 10%),
-    radial-gradient(130% 100% at 6% 0%, rgba(255, 255, 255, var(--edge-corner-tl)), rgba(255, 255, 255, 0) 38%);
+    linear-gradient(180deg, rgba(255, 255, 255, var(--edge-top-hl)), rgba(255, 255, 255, 0) 7%),
+    linear-gradient(90deg, rgba(255, 255, 255, var(--edge-left-hl)), rgba(255, 255, 255, 0) 5%),
+    /* 环境反射：与背景光带同向的静态斜向微光（强度 0.06），只让表面"接住"
+       环境光，不做扫光动画——属于内侧渐变遮罩，不是第二套材质系统。 */
+    linear-gradient(104deg, rgba(255, 255, 255, 0) 26%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(130% 100% at 6% 0%, rgba(255, 255, 255, var(--edge-corner-tl)), rgba(255, 255, 255, 0) 28%);
 }
 .site-header.glassy.glassy::after {
   content: ""; position: absolute; inset: 0; z-index: 0;
   border-radius: inherit; pointer-events: none;
   background:
-    linear-gradient(0deg, rgba(8, 12, 26, var(--edge-bottom-sh)), rgba(8, 12, 26, 0) 16%),
-    linear-gradient(270deg, rgba(8, 12, 26, var(--edge-right-sh)), rgba(8, 12, 26, 0) 10%),
-    radial-gradient(120% 90% at 96% 100%, rgba(8, 12, 26, var(--edge-corner-br)), rgba(8, 12, 26, 0) 36%);
+    linear-gradient(0deg, rgba(8, 12, 26, var(--edge-bottom-sh)), rgba(8, 12, 26, 0) 8%),
+    linear-gradient(270deg, rgba(8, 12, 26, var(--edge-right-sh)), rgba(8, 12, 26, 0) 5%),
+    radial-gradient(120% 90% at 96% 100%, rgba(8, 12, 26, var(--edge-corner-br)), rgba(8, 12, 26, 0) 26%);
 }
 .site-header .nav { position: relative; z-index: 1; } /* 文字/图标层永远在光影之上 */
 body.dark .site-header.glassy.glassy {
@@ -862,7 +879,7 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
     backdrop-filter: blur(5px) saturate(1.45);
   }
   /* 导航胶囊移动档：静态 tint 微升（滑动时内容可读性）；blur 保持窄值保住折射可辨细节 */
-  .site-header.glassy.glassy { --nav-tint-alpha: 0.12; --nav-blur: 3px; --nav-sat: 1.5; }
+  .site-header.glassy.glassy { --nav-tint-alpha: 0.12; --nav-blur: 2px; --nav-sat: 1.5; }
   /* 导航 blur-only 回退档（能力不足引擎）：5px 轻磨砂，与折射态观感连续 */
   .site-header.glassy:not(.svg-refraction) {
     -webkit-backdrop-filter: blur(5px);

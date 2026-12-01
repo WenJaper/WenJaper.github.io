@@ -284,7 +284,8 @@ const XLINK_NS = 'http://www.w3.org/1999/xlink';
    Phase 1 在新背景上经 r3-grid-verify 四视口实测复核（1.3 联动义务）。 */
 const REFRACTION = {
   margin: 48,       // 滤镜 region 外扩 px：覆盖最大位移，防边缘采样断层
-  strength: 14,     // 最大背景位移 px（feDisplacementMap scale = strength × 2）
+  strength: 18,     // 最大背景位移 px（feDisplacementMap scale = strength × 2）
+                    // Phase 2.3：14 -> 18，边缘带内位移增大，让顶部光影带在玻璃边缘产生可见弯折
   bandRatio: 0.30,  // 位移带 / min(w,h)：只占边缘窄带
   bandMin: 14,
   bandMax: 22,
