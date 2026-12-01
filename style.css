@@ -291,7 +291,13 @@ body.dark .site-header.glassy.glassy {
 .site-header {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
   z-index: 50;
-  width: min(100% - 24px, max-content);
+  /* 2026-12-01 修复：原 width: min(100% - 24px, max-content) 在 Chromium 下对
+     position: fixed 元素把 min() 内的 max-content 退化按 fit-content 解析，
+     胶囊宽度比真实内容窄：/projects/ 桌面主题按钮右侧溢出 36px、移动端汉堡
+     按钮溢出 38px（实测 nav.scrollWidth 856 > clientWidth 820）。
+     拆成 max-content 撑满 + max-width 约束视口，内容不再穿出胶囊。 */
+  width: max-content;
+  max-width: calc(100% - 24px);
   border-radius: var(--nav-r);
   background: rgba(255, 255, 255, 0.9);
 }
@@ -528,6 +534,10 @@ body.dark .theme-toggle {
    .settled 挂载后恢复 top/left/bottom 过渡，仅用于吸附中视口变化的平滑跟随。 */
 .theme-control.docked {
   position: fixed; z-index: 50;
+  /* 2026-12-01 修复：fixed + left 且无 right 时宽度走 shrink-to-fit，
+     落点靠视口右缘会把按钮压窄（实测 140→131，窄屏 92）并令"深色模式"
+     折行、高度 46→74。max-content 锁定自然宽度，越界交给 JS 落点钳制。 */
+  width: max-content;
   will-change: transform;
   /* bottom 过渡吸收 iOS 安全区/地址栏变化导致的 env() 瞬变（紧凑停靠态） */
   transition: bottom 0.38s cubic-bezier(0.32, 0.72, 0, 1);

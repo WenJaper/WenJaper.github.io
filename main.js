@@ -737,14 +737,27 @@ function setupThemeDock() {
     activeAnim = null;
   };
 
+  /* 落点模式：side（贴导航右侧）/ compact（左下角停靠）。
+     右侧可用空间必须容得下「12 间距 + 按钮自然宽 + 12 右边距」；不足就退回
+     compact —— 既不把按钮压在导航胶囊上，也不把它挤出视口（2026-12-01 修复：
+     窄桌面原先固定用 nav.right + 12，按钮被顶到视口外沿并压扁折行）。 */
+  const dockMode = () => {
+    if (compactMq.matches) return 'compact';
+    const n = nav.getBoundingClientRect();
+    const w = ctrl.offsetWidth || ctrl.getBoundingClientRect().width;
+    return (window.innerWidth - n.right) >= w + 24 ? 'side' : 'compact';
+  };
+
   const dockCoords = () => {
-    if (compactMq.matches) return { left: 16, top: null }; // bottom 交给 CSS（含安全区）
+    if (dockMode() === 'compact') return { left: 16, top: null }; // bottom 交给 CSS（含安全区）
     const n = nav.getBoundingClientRect();
     const c = ctrl.getBoundingClientRect();
     return { left: n.right + 12, top: n.top + (n.height - c.height) / 2 };
   };
 
   const applyCoords = () => {
+    const compact = dockMode() === 'compact';
+    if (ctrl.classList.contains('docked')) ctrl.classList.toggle('docked-compact', compact);
     const c = dockCoords();
     ctrl.style.left = `${c.left}px`;
     if (c.top !== null) ctrl.style.top = `${c.top}px`;
@@ -781,7 +794,7 @@ function setupThemeDock() {
     const r0 = ctrl.getBoundingClientRect();          // 视觉起点（含在途 transform）
     cancelAnim();
     state = 'DOCKING';
-    const compact = compactMq.matches;
+    const compact = dockMode() === 'compact';
     spacer.style.height = `${ctrl.offsetHeight}px`;
     if (spacer.parentElement !== anchor) anchor.insertBefore(spacer, ctrl);
     ctrl.classList.add('docked');
