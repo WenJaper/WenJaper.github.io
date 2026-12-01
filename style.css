@@ -860,6 +860,14 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
   }
   .nav-links-shadow.visible { opacity: 1; }
   .nav-links a { padding: 10px 14px; }
+  /* Phase 2.3 验收修复（对比度）：桌面导航条压在首屏均匀背景上，--muted 实测
+     4.68–4.77:1 达标；但移动端菜单面板 tint 0.44 时，"现在"恰好落在被 blur(15px)
+     柔化的首屏大标题上，实底降到 L≈207（深色 58），实测 3.86 / 4.03:1，低于 AA
+     4.5。面板透明度与 blur 属已验收材质，不改；只把「面板内可点击项」的文字色
+     各自提高一档（浅 #4d586b → 4.72、深 #aab4c6 → 5.01），不触碰 --muted 本体，
+     因此导航条、正文与其它页面全部保持原值。 */
+  .nav-links a:not(.active):not([aria-disabled="true"]) { color: #4d586b; }
+  body.dark .nav-links a:not(.active):not([aria-disabled="true"]) { color: #aab4c6; }
   .project-grid { grid-template-columns: repeat(2, 1fr); }
   .nav-links .nav-cta { text-align: center; margin-top: 8px; }
   .hero { padding-top: 104px; }
