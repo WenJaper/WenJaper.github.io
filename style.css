@@ -312,6 +312,17 @@ body.dark .site-header.glassy.glassy {
 .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.05em; padding-left: 2px; }
 .brand span { color: var(--primary); }
 .nav-links { display: flex; align-items: center; gap: 4px; }
+/* Phase 3：导航内嵌主题按钮挤压 nav-links 后，链接文字禁止折行（导航胶囊单行纪律） */
+.nav-links a { white-space: nowrap; }
+/* Phase 3 方案 A：栏目页导航内嵌主题切换按钮（不复制 Home Dock、不依赖 .hero-visual）。
+   Home 的 theme-toggle 在 .hero-visual 内、无 .nav 祖先，不受以下规则影响。 */
+.nav .theme-toggle { flex-shrink: 0; }
+@media (max-width: 900px) {
+  /* 抽屉态：nav-links 迁出导航条后，brand 左 · 主题按钮与汉堡靠右成组。
+     nav-toggle 必须 flex-shrink:0——fit-content 胶囊内空间不足时会被压缩变形（实测 44→18px）。 */
+  .nav .theme-toggle { order: 2; margin-left: auto; }
+  .nav .nav-toggle { order: 3; flex-shrink: 0; }
+}
 .nav-links a {
   font-size: 0.92rem; color: var(--muted); font-weight: 500;
   padding: 8px 14px; border-radius: var(--nav-r-pill);
@@ -427,6 +438,15 @@ body.dark .ripple {
   opacity: 0.45; box-shadow: none; cursor: not-allowed;
 }
 .btn:disabled:hover, .btn[aria-disabled="true"]:hover { transform: none; }
+
+/* 禁用导航项可见状态提示（契约 §3.4：title 非唯一，简短可见文字 SHOULD）。
+   ::after 生成小字随文字进入可访问名称尾部；深浅主题经 --muted 自动适配；
+   菜单面板 body 迁移后同一元素继续生效（Phase 3 批次①整改项）。 */
+.nav-links a[aria-disabled="true"]::after {
+  content: "·建设中";
+  font-size: 0.68rem; font-weight: 400; letter-spacing: 0.01em;
+  color: var(--muted); margin-left: 3px;
+}
 
 .socials { display: flex; gap: 22px; }
 .socials a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; transition: color 0.2s; }
@@ -604,12 +624,36 @@ body.dark .lane .no { color: rgba(255, 255, 255, 0.30); }
 .lane .desc { color: var(--muted); font-size: var(--fs-small); }
 .lane .arrow { color: var(--muted); font-weight: 700; }
 /* chip：复用语义 token（--tag-bg/--tag-ink/--ok），字号对齐 .project-tag；无新 token */
-.chip { padding: 4px 14px; border-radius: var(--r-pill); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; color: var(--tag-ink); background: var(--tag-bg); }
+/* 契约 §3.2：.project-tag（projects/index.html + loadProjects 模板）复用 .chip 同款规则，
+   组合选择器零新增 Token；.chip.live 仅 lane 在更态使用，不并入。 */
+.chip, .project-tag { padding: 4px 14px; border-radius: var(--r-pill); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; color: var(--tag-ink); background: var(--tag-bg); }
 .chip.live { color: var(--ok); background: rgba(22, 163, 74, 0.10); }
 /* 建设中禁用态：行保持可读（状态信息需阅读），箭头弱化 + 光标 + title 提示 */
 .lane.is-locked { cursor: not-allowed; }
 .lane.is-locked .arrow { opacity: 0.35; }
 .lane.is-locked:hover .name { color: var(--ink); }
+
+/* Phase 3 恢复（被 Phase 2 死代码清理误删——loadProjects 模板保留但配套样式未留）：
+   .project-grid/.project-card 家族，原文取自 git b5e8365a^:style.css:568-586；
+   var(--radius)→var(--r-lg)（旧 token 已删）；.project-tag 按契约 §3.2 保持 .chip 组合规则不恢复旧配色 */
+.project-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.project-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-lg); padding: 28px; min-height: 230px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.03);
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+}
+.project-card:hover {
+  transform: translateY(-5px) scale(1.012);
+  box-shadow: 0 26px 60px rgba(79, 70, 229, 0.16);
+  border-color: #c7d2fe;
+}
+.project-card h3 { font-size: var(--fs-h3); letter-spacing: -0.02em; margin: 0; word-break: break-word; }
+.project-card p { color: var(--muted); font-size: 0.92rem; flex: 1; margin: 0; }
+.project-meta { display: flex; gap: 16px; color: var(--muted); font-size: 0.8rem; }
+.project-card > a { color: var(--primary); font-weight: 600; font-size: 0.9rem; }
+.project-card > a:hover { color: var(--primary-dark); }
 
 /* 联系 */
 .contact-card {
@@ -761,6 +805,7 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
   }
   .nav-links-shadow.visible { opacity: 1; }
   .nav-links a { padding: 10px 14px; }
+  .project-grid { grid-template-columns: repeat(2, 1fr); }
   .nav-links .nav-cta { text-align: center; margin-top: 8px; }
   .hero { padding-top: 104px; }
   .hero-grid { grid-template-columns: 1fr; gap: 44px; text-align: center; }
@@ -825,6 +870,7 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
   .ev-row .num { font-size: 1.5rem; min-width: 48px; }
   .ev-row .src { display: none; }
   .stage-slot { min-height: 110px; }
+  .project-grid { grid-template-columns: 1fr; }
   .contact-card { padding: 56px 20px; }
   .footer-inner { flex-direction: column; gap: 6px; }
 }

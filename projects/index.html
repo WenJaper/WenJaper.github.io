@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf9f6" />
+  <title>项目 · WenJaper</title>
+  <meta name="description" content="WenJaper 的项目档案：GitHub 公开仓库与本站建设实录，全部真实、不虚构。" />
+  <meta property="og:title" content="项目 · WenJaper" />
+  <meta property="og:description" content="GitHub 公开仓库与本站建设实录——内容全部真实，状态如实标注。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://wenjaper.github.io/projects/" />
+  <!-- 契约 §3.7：栏目页 og:image MUST；无专属素材时使用全站默认图（Home 线上真实截图） -->
+  <meta property="og:image" content="https://wenjaper.github.io/assets/home-featured-live.png" />
+  <meta property="og:image:alt" content="WenJaper.github.io 线上首页截图" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='30' font-weight='bold' fill='white' text-anchor='middle'%3EWJ%3C/text%3E%3C/svg%3E" />
+  <!-- 共享资产根绝对路径（多页约定，SITE_ARCHITECTURE_AUDIT §3）；页面暂无专属样式 -->
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- SDF 折射滤镜载体：与 Home 同构（契约 §4.1 全站共享锚点，缺失守卫见 main.js:430 等） -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs id="sdf-defs"></defs>
+  </svg>
+
+  <div class="bg-scene" aria-hidden="true"></div>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- 公共导航（Phase 3 方案 A：主题切换入口内嵌导航栏，不复制 Home Dock、不依赖 .hero-visual）。
+       「作品」为当前页（active + aria-current）；其余未上线栏目保持禁用态占位。 -->
+  <header class="site-header glassy" id="top">
+    <nav class="nav" aria-label="主导航">
+      <a class="brand" href="/" aria-label="返回首页">WJ<span>.</span></a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="打开菜单">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="/">首页</a></li>
+        <li><a href="/projects/" class="active" aria-current="page">作品</a></li>
+        <li><a aria-disabled="true" title="建设中">现在</a></li>
+        <li><a aria-disabled="true" title="建设中">思考</a></li>
+        <li><a aria-disabled="true" title="建设中">实验</a></li>
+        <li><a aria-disabled="true" title="建设中">收藏</a></li>
+        <li><a aria-disabled="true" title="建设中">工具箱</a></li>
+      </ul>
+      <button class="theme-toggle glassy" id="theme-toggle" type="button"
+        aria-pressed="false" aria-label="切换深色模式">
+        <span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span>
+        <span class="theme-label">深色模式</span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- 页头：栏目定位说明（真实依据：GitHub API 实测 1 个公开仓库 + 已提交的建设记录） -->
+    <section class="section" id="projects-head">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-index">项目 / Projects</span>
+          <h1>做过的东西，都在这里。</h1>
+        </div>
+        <p class="hero-desc reveal" style="margin-bottom:0">
+          这个页面分两部分：来自 GitHub 的公开仓库（实时同步），以及这个网站自己的建设实录。
+          没有为凑数而写的条目——数量少，但每一条都真实。
+        </p>
+      </div>
+    </section>
+
+    <!-- 01 / GitHub 公开仓库：容器 id 是 loadProjects（main.js）的数据挂点，不得改名。
+         容器内预置 1 张静态存档卡（API 失败/限流时的兜底内容，信息真实）。 -->
+    <section class="section section-rule" id="repos">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-index">01 / 公开仓库</span>
+          <h2>GitHub 上正在维护的</h2>
+          <span class="hint">GitHub API 实时 · 失败自动回退下方静态存档</span>
+        </div>
+        <div class="project-grid reveal" id="project-grid">
+          <!-- 静态兜底卡：与 loadProjects 模板同构（main.js）；动态加载成功时会被实时数据覆盖 -->
+          <article class="project-card">
+            <span class="project-tag">CSS</span>
+            <h3>WenJaper.github.io</h3>
+            <p>我的个人网站，就是这个站点的源代码——分层液态玻璃界面、无构建器的纯静态实现。</p>
+            <div class="project-meta">
+              <span>★ 0</span>
+              <span>GitHub 公开仓库</span>
+            </div>
+            <a href="https://github.com/WenJaper/WenJaper.github.io" target="_blank" rel="noopener noreferrer">查看仓库 <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+        <p class="hint reveal" style="margin-top:14px">
+          数据来自 GitHub 公开 API（每页至多一次请求）；加载失败或限流时保持上方静态存档，不重试轰炸。
+        </p>
+      </div>
+    </section>
+
+    <!-- 02 / 本站建设实录：全部条目有真实依据（Git 提交历史 b5e8365a/14f28ff、
+         design/PROJECT_DESIGN_CONTRACT_v2.1.md、LIQUID_GLASS 专项报告），不虚构。
+         版式复用现有 tool-list（编号行清单），零新增样式。 -->
+    <section class="section section-rule" id="journal">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-index">02 / 建设实录</span>
+          <h2>这个网站本身，就是一个项目</h2>
+          <span class="hint">时间与数据均来自仓库提交历史</span>
+        </div>
+        <ul class="tool-list reveal">
+          <li><span class="no" aria-hidden="true">a.</span><strong>2026-11 · 网站上线</strong><small>单页站 + 分层液态玻璃体系：导航折射、水滴菜单、主题吸附、磁吸按钮，八轮迭代沉淀；GitHub Pages 直出，零依赖零构建。</small></li>
+          <li><span class="no" aria-hidden="true">b.</span><strong>2026-11-30 · 首页改版</strong><small>期刊刊头版式（编号、细线、不对称双栏），精选大卡 + 实时证据带；六个未上线栏目以禁用态占位、如实标注建设中。</small></li>
+          <li><span class="no" aria-hidden="true">c.</span><strong>2026-12-01 · 设计契约 v2.1 生效</strong><small>十二项裁决定稿：全站共享锚点、三级审批分级、禁用态可访问性红线；公共页面骨架从此以此为唯一规范。</small></li>
+          <li><span class="no" aria-hidden="true">d.</span><strong>2026-12-01 · 折射连续性修复</strong><small>Liquid Glass 专项 B1：圆角处切向权重连续化，四角方向跳变由 19.4–27.4° 降至 2.9–4.4°，经独立复核确定性复现。</small></li>
+          <li><span class="no" aria-hidden="true">e.</span><strong>2026-12-01 · /projects/ 上线</strong><small>首个栏目页，公共骨架首次落地：全站导航、主题切换、折射体系多页复用，就是你现在看到的这一页。</small></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 / 联系（全站一致入口，结构复用 Home 04 区精简版） -->
+    <section class="section section-muted" id="contact">
+      <div class="container contact-card reveal">
+        <span class="section-index">03 / 联系</span>
+        <h2>想聊聊项目？</h2>
+        <p>合作、交流或者打个招呼，都欢迎。</p>
+        <a class="btn btn-primary" href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer">在 GitHub 上联系我 <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span id="year">2026</span> WenJaper. 保留所有权利。</p>
+      <p>用 HTML、CSS 和一点点好奇心构建。</p>
+    </div>
+  </footer>
+
+  <button class="to-top glassy" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
+  <script src="/main.js" defer></script>
+</body>
+</html>

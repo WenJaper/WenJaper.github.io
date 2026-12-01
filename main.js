@@ -650,6 +650,9 @@ function setupNavTextAdapt() {
 
 /* ---------- 用 GitHub 资料填充首屏数据 ---------- */
 async function loadProfile() {
+  /* 栏目页守卫：#stat-* 是 Home 02 区证据带专属挂点；无挂点时直接返回，
+     避免一次无意义的 GitHub API 请求（契约 §3.6b：静态内容优先静态数据）。 */
+  if (!document.getElementById('stat-repos')) return;
   try {
     const user = await getJson(API_USER);
     if (typeof user.public_repos === 'number') $('#stat-repos').textContent = user.public_repos;
@@ -666,6 +669,9 @@ async function loadProfile() {
    本函数不再被调用；函数体与 API_REPOS 常量保留，供 Phase 2 /projects/
    栏目页复用（禁止重复实现）。恢复调用前先恢复首页 project-grid 容器。 */
 async function loadProjects() {
+  /* 栏目页守卫：#project-grid 仅存在于 /projects/；缺失时静默返回，
+     避免 Home/404 页因容器缺失走进 catch 打出误导性日志。 */
+  if (!document.getElementById('project-grid')) return;
   try {
     const repos = await getJson(API_REPOS);
     if (!Array.isArray(repos) || repos.length === 0) return;
@@ -1130,4 +1136,7 @@ setupNavTextAdapt();
 setupMenuRefraction();
 setupMagneticButtons();
 loadProfile();
-// loadProjects()：首页已改为精选大卡+证据带（Phase 2 Home），本函数迁移至 /projects/ 栏目页后再恢复调用
+/* loadProjects：/projects/ 栏目页（Phase 3）恢复调用——函数内部含 #project-grid
+   隐含依赖（赋值目标），非栏目页容器缺失时输出会失败，由调用页 DOM 保证。
+   Home 不再调用（Phase 2 改为精选大卡+证据带）。 */
+loadProjects();
