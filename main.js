@@ -376,16 +376,15 @@ function buildSdfMap(w, h, radius, tier) {
         const ft = Math.pow(t, P.tangentGamma) * P.tangentGain;
         if (ft > 0.001) {
           if (corner) {
-            /* 角部延续平直边的"枝条"规则：按最近顶点轴向选分支方向 ——
-               近左/右顶点（|px|>|py|）→ 竖直分支；近顶/底顶点 → 水平分支。
-               两分量都随位置连续变化，45° 处方向平滑过渡；
-               对圆形边界（回顶按钮）同样成立：顶/底弧水平摊开、左右弧竖直摊开，
-               与平直边从边缘中点向两端发散的行为完全一致。 */
-            if (Math.abs(px) > Math.abs(py)) {
-              uy = clamp(uy + clamp(py / hh, -1, 1) * ft, -1, 1);
-            } else {
-              ux = clamp(ux + clamp(px / hw, -1, 1) * ft, -1, 1);
-            }
+            /* 角部切向权重（Phase 1.1 B1）：用角部局部坐标 qx/qy 的连续权重
+               替代 abs(px)>abs(py) 硬切换，消除弧线/直边交界处的方向跳变。
+               qx 主导（靠近左右顶点）→ 竖直分支；qy 主导（靠近上下顶点）→ 水平分支；
+               45° 两轴各半。仅改切向权重，法向位移与全部折射参数不变。 */
+            const denom = qx * qx + qy * qy || 1e-6;
+            const wVertical = (qx * qx) / denom;
+            const wHorizontal = (qy * qy) / denom;
+            ux = clamp(ux + clamp(px / hw, -1, 1) * ft * wHorizontal, -1, 1);
+            uy = clamp(uy + clamp(py / hh, -1, 1) * ft * wVertical, -1, 1);
           } else if (nx !== 0) {          // 左右边带：切向沿竖直
             uy = clamp(uy + clamp(py / hh, -1, 1) * ft, -1, 1);
           } else {                        // 顶底边带：切向沿水平
