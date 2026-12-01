@@ -598,7 +598,21 @@ body.dark .nav-links a:hover { color: var(--ink); background: rgba(255, 255, 255
 body.dark .section-muted {
   background: linear-gradient(180deg, rgba(17, 20, 28, 0.55), rgba(17, 20, 28, 0.12));
 }
-body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
+html.no-glass body.dark .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
+/* 2026-12-01 降级补全：按钮自身的 tint 规则（.theme-toggle.glassy.glassy 等）
+   与 .no-glass .glassy.glassy 同特异性但源顺序在后，会盖掉实色回退，导致
+   no-glass 下按钮仍是近乎透明的 0.20/0.26。这里用更高特异性补回实色。 */
+.no-glass .theme-toggle.glassy.glassy,
+.no-glass .to-top.glassy.glassy,
+.no-glass .now-line.glassy.glassy,
+.no-glass .btn-ghost.glassy.glassy { background: rgba(255, 255, 255, 0.96); }
+/* 降级开关挂在 html 上（main.js: root.classList.add('no-glass')），主题挂在
+   body 上，因此深色分支必须写成 html.no-glass body.dark，才能压过
+   body.dark .theme-toggle.glassy.glassy 的 (0,4,1)。 */
+html.no-glass body.dark .theme-toggle.glassy.glassy,
+html.no-glass body.dark .to-top.glassy.glassy,
+html.no-glass body.dark .now-line.glassy.glassy,
+html.no-glass body.dark .btn-ghost.glassy.glassy { background: rgba(24, 27, 36, 0.96); }
 
 /* ---------- 通用区块 ---------- */
 .section { padding: 100px 0; }
@@ -936,4 +950,4 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
    面板走组件规则内直接实现（无 .glassy），原 .no-glass 只覆盖 .glassy.glassy，
    缺口在 tint 降低后后果放大，按契约 §3.1a-4 补齐实色回退。 */
 .no-glass .nav-links { background: rgba(255, 255, 255, 0.96); }
-body.dark .no-glass .nav-links { background: rgba(24, 27, 36, 0.96); }
+html.no-glass body.dark .nav-links { background: rgba(24, 27, 36, 0.96); }
