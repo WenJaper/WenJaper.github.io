@@ -438,9 +438,10 @@ body.dark .ripple {
    .theme-control 须保持为 .hero-visual 直接子元素（dock spacer 插入约束）。 */
 .hero-visual { position: relative; display: flex; flex-direction: column; gap: 18px; align-items: stretch; }
 .theme-control { display: flex; }
-/* 主题开关在右列通栏形态（冻结稿 theme-card：label 左 · 开关右），
-   仅调整布局，玻璃材质/JS 全链复用 */
-.hero-visual .theme-toggle { width: 100%; justify-content: space-between; padding: 12px 16px; }
+/* 主题开关：内容驱动尺寸（2026-12-01 用户裁决：按钮保持自身合理比例，
+   废止 Phase 2A 冻结稿 theme-card 通栏形态 width:100%——控件视觉协调不要求等宽）。
+   玻璃材质（.glassy + btn-refraction）与 JS 全链不变；
+   移动/触屏 44 触控达标由 coarse 档 min-height 补足（见 :780 媒体查询区）。 */
 /* now 行（L2 胶囊，冻结稿位置=hero-copy 内 CTA 之前）：真实状态 + 真实日期。
    玻璃走 .glassy.l2（HTML 挂类）；状态点用语义 token --ok（深色对比=遗留①验收点） */
 .now-line {
@@ -541,7 +542,10 @@ body.dark .no-glass .glassy.glassy { background: rgba(24, 27, 36, 0.94); }
 /* ---------- 通用区块 ---------- */
 .section { padding: 100px 0; }
 .section-muted {
-  background: linear-gradient(180deg, rgba(241, 245, 249, 0.55), rgba(241, 245, 249, 0.12));
+  /* 2026-12-01 修复：原 rgba(241,245,249) 为冷灰蓝（slate 系），与暖米白 --bg #faf9f6
+     色温冲突，在 04/联系区形成突兀灰块。改用 --line 同源暖灰（#e5e2db 系），
+     自然融入米白背景体系；深色变体（body.dark .section-muted）层级协调，保持不动。 */
+  background: linear-gradient(180deg, rgba(229, 226, 219, 0.5), rgba(229, 226, 219, 0.08));
 }
 /* Editorial 细线分区（冻结稿 section-rule）：区块间 1px 细线，替代背景交替 */
 .section-rule { border-top: 1px solid var(--line); }
@@ -804,6 +808,9 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
     -webkit-backdrop-filter: blur(6px) saturate(1.5) url(#sdf-lens-totop);
     backdrop-filter: blur(6px) saturate(1.5) url(#sdf-lens-totop);
   }
+  /* 触控目标达标（契约 §10-4）：theme-toggle 内容驱动后高约 40px，
+     移动/触屏档强制 ≥44（2026-12-01 修复；p1-verify E5 断言覆盖） */
+  .theme-toggle { min-height: 44px; }
 }
 
 @media (max-width: 600px) {
