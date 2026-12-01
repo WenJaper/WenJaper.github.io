@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf9f6" />
+  <title>实验 · WenJaper</title>
+  <meta name="description" content="WenJaper 的实验索引：建站过程中的原型与交互 Demo，全部如实标注性质与成熟度。" />
+  <meta property="og:title" content="实验 · WenJaper" />
+  <meta property="og:description" content="建站过程中的原型实验——直接打开原始页面，如实标注性质。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://wenjaper.github.io/playground/" />
+  <!-- 契约 §3.7：栏目页 og:image MUST；无专属素材时使用全站默认图 -->
+  <meta property="og:image" content="https://wenjaper.github.io/assets/home-featured-live.png" />
+  <meta property="og:image:alt" content="WenJaper.github.io 线上首页截图" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='30' font-weight='bold' fill='white' text-anchor='middle'%3EWJ%3C/text%3E%3C/svg%3E" />
+  <!-- 公共骨架（Phase 3 建立）：根绝对路径共享资产，零页面专属样式 -->
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- SDF 折射滤镜载体：与全站同构（契约 §4.1 共享锚点，main.js 缺失守卫） -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs id="sdf-defs"></defs>
+  </svg>
+
+  <div class="bg-scene" aria-hidden="true"></div>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- 公共导航：「实验」为当前页；/projects/ /now/ 已上线；思考/收藏/工具箱禁用态如实占位 -->
+  <header class="site-header glassy" id="top">
+    <nav class="nav" aria-label="主导航">
+      <a class="brand" href="/" aria-label="返回首页">WJ<span>.</span></a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="打开菜单">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="/">首页</a></li>
+        <li><a href="/projects/">作品</a></li>
+        <li><a href="/now/">现在</a></li>
+        <li><a href="/playground/" class="active" aria-current="page">实验</a></li>
+        <li><a aria-disabled="true" title="建设中">思考</a></li>
+        <li><a aria-disabled="true" title="建设中">收藏</a></li>
+        <li><a aria-disabled="true" title="建设中">工具箱</a></li>
+      </ul>
+      <button class="theme-toggle glassy" id="theme-toggle" type="button"
+        aria-pressed="false" aria-label="切换深色模式">
+        <span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span>
+        <span class="theme-label">深色模式</span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- 页头：如实定位——历史原型直接展示，不迁移不翻新（Phase 4 裁决） -->
+    <section class="section" id="pg-head">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-index">实验 / Playground</span>
+          <h1>一些可以上手玩的实验。</h1>
+        </div>
+        <p class="hero-desc reveal" style="margin-bottom:0">
+          下面是这个网站建设过程中的原型实验，直接打开原始页面——没有迁移，没有翻新。
+          它们的视觉停留在各自诞生的版本，和现在的正式站不完全一致；这本身就是实验记录的一部分。
+        </p>
+      </div>
+    </section>
+
+    <!-- 01 / 实验索引：4 张卡片按性质差异化展示，链接指向 prototype/ 原始页面（全部已实测可访问）。
+         卡片结构复用 .project-card 家族，状态标签复用 .chip——零新增样式。 -->
+    <section class="section section-rule" id="experiments">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-index">01 / 实验索引</span>
+          <h2>四个页面</h2>
+          <span class="hint">2026-11 · 全部为开发过程的历史原型</span>
+        </div>
+        <div class="project-grid reveal" id="lab-grid">
+          <article class="project-card">
+            <span class="chip live">交互实验 · 可玩</span>
+            <h3>Liquid Glass Lab</h3>
+            <p>最早的原型实验室：折射、材质、导航形态与交互动效在同一页面对照可调。正式站的液态玻璃体系就是从这里长出来的。</p>
+            <div class="project-meta">
+              <span>2026-11-28</span>
+              <span>独立样式与脚本</span>
+            </div>
+            <a href="/prototype/liquid-glass-lab.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="/prototype/recordings/liquid-glass-lab-demo.webm" target="_blank" rel="noopener noreferrer">先看演示录屏（webm · 约 4 MB） <span aria-hidden="true">↗</span></a>
+          </article>
+
+          <article class="project-card">
+            <span class="chip">技术实验</span>
+            <h3>边缘折射 · Round 1b</h3>
+            <p>纯位移边缘折射的验证页——正式站现在的边缘折射体系，就是这一轮实验定型的。页面内置修改前后的对照。</p>
+            <div class="project-meta">
+              <span>2026-11-29</span>
+              <span>折射体系前身</span>
+            </div>
+            <a href="/prototype/material-lab-optics.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
+          </article>
+
+          <article class="project-card">
+            <span class="chip">对比实验</span>
+            <h3>材质对比实验室</h3>
+            <p>多个材质变体同屏对照（模糊、位移、色调参数），用于在正式升级前横向比较观感差异。</p>
+            <div class="project-meta">
+              <span>2026-11-29</span>
+              <span>自包含单页</span>
+            </div>
+            <a href="/prototype/material-lab.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
+          </article>
+
+          <article class="project-card">
+            <span class="chip">诊断实验</span>
+            <h3>filter region 诊断</h3>
+            <p>SVG 滤镜 region 边界效应的对照记录。如实标注：这是排障用的诊断实验，不是成熟工具——留在这里只为了让问题定位过程可回看。</p>
+            <div class="project-meta">
+              <span>2026-11-28</span>
+              <span>内部记录性质</span>
+            </div>
+            <a href="/prototype/diag25-region.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 / 说明：为什么与正式站不一样（预期差异，非缺陷） -->
+    <section class="section section-rule" id="note">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-index">02 / 说明</span>
+          <h2>为什么它们看起来不一样？</h2>
+        </div>
+        <p class="hero-desc reveal" style="margin-bottom:0">
+          每个实验页都有自己独立的样式系统，诞生于当时的设计基线，没有接入正式站的公共骨架与主题切换。
+          它们被原样保留在这里——被迭代之前的形态本身就是过程记录。
+          想看正式体系的现状，回<a class="text-link" href="/">首页</a>，或看<a class="text-link" href="/projects/">项目档案</a>里的建设实录。
+        </p>
+      </div>
+    </section>
+
+    <!-- 03 / 联系（全站一致入口） -->
+    <section class="section section-muted" id="contact">
+      <div class="container contact-card reveal">
+        <span class="section-index">03 / 联系</span>
+        <h2>想聊聊？</h2>
+        <p>合作、交流或者打个招呼，都欢迎。</p>
+        <a class="btn btn-primary" href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer">在 GitHub 上联系我 <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span id="year">2026</span> WenJaper. 保留所有权利。</p>
+      <p>用 HTML、CSS 和一点点好奇心构建。</p>
+    </div>
+  </footer>
+
+  <button class="to-top glassy" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
+  <script src="/main.js" defer></script>
+</body>
+</html>

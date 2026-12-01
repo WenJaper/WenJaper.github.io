@@ -32,7 +32,7 @@
 
   <!-- 悬浮圆角液态玻璃导航胶囊（Phase 2A 冻结稿·七项目标态）：
        未上线栏目统一禁用态占位（无 href + aria-disabled + 可见建设中提示），
-       契约 §10 禁用态样式自动生效；/projects/ 已上线（Phase 3）恢复 href，
+       契约 §10 禁用态样式自动生效；/projects/ /now/ /playground/ 已上线（Phase 3/4），
        其余栏目上线时为对应 <a> 补回 href 即恢复导航。 -->
   <header class="site-header glassy" id="top">
     <nav class="nav" aria-label="主导航">
@@ -43,9 +43,9 @@
       <ul class="nav-links" id="nav-links">
         <li><a href="/" class="active" aria-current="page">首页</a></li>
         <li><a href="/projects/">作品</a></li>
-        <li><a aria-disabled="true" title="建设中">现在</a></li>
+        <li><a href="/now/">现在</a></li>
         <li><a aria-disabled="true" title="建设中">思考</a></li>
-        <li><a aria-disabled="true" title="建设中">实验</a></li>
+        <li><a href="/playground/">实验</a></li>
         <li><a aria-disabled="true" title="建设中">收藏</a></li>
         <li><a aria-disabled="true" title="建设中">工具箱</a></li>
       </ul>
@@ -65,10 +65,10 @@
             这里记录我在做的事、用过的技术和做过的项目，也放一些还在打磨的小想法。
           </p>
           <!-- now 行（L2 胶囊，冻结稿位置=CTA 之前）：真实状态（about 原文依据）+ 真实部署日期。
-               /now/ 上线后补 href 恢复跳转；禁用态期间整行不可点。 -->
-          <a class="now-line glassy l2" aria-disabled="true" title="现在 · 栏目建设中">
+               /now/ 已上线（Phase 4）：href 恢复跳转，日期随最近一次部署更新。 -->
+          <a class="now-line glassy l2" href="/now/">
             <span class="dot" aria-hidden="true"></span>
-            <span><b>正在构建这个网站</b><span class="sep" aria-hidden="true"> — </span>最近更新 2026-11-30</span>
+            <span><b>正在构建这个网站</b><span class="sep" aria-hidden="true"> — </span>最近更新 2026-12-01</span>
             <span class="go">现在 <span aria-hidden="true">→</span></span>
           </a>
           <!-- 主 CTA：/projects/ 已上线（Phase 3），href 恢复为栏目页直达 -->
@@ -176,13 +176,13 @@
           <span class="hint">状态如实标注 · 无内容不虚构</span>
         </div>
         <ul class="lane-list reveal">
-          <li><span class="lane is-locked" aria-disabled="true" title="栏目建设中">
+          <li><a class="lane" href="/now/">
             <span class="no" aria-hidden="true">01</span>
             <span class="name">现在<small>/now/</small></span>
-            <span class="desc">我手头正在做的事、学习方向与近期关注。</span>
+            <span class="desc">当前建站进展与阶段状态，随进展更新。</span>
             <span class="chip live">在更</span>
             <span class="arrow" aria-hidden="true">→</span>
-          </span></li>
+          </a></li>
           <li><span class="lane is-locked" aria-disabled="true" title="栏目建设中">
             <span class="no" aria-hidden="true">02</span>
             <span class="name">思考<small>/thoughts/</small></span>
@@ -190,13 +190,13 @@
             <span class="chip">写作中</span>
             <span class="arrow" aria-hidden="true">→</span>
           </span></li>
-          <li><span class="lane is-locked" aria-disabled="true" title="栏目建设中">
+          <li><a class="lane" href="/playground/">
             <span class="no" aria-hidden="true">03</span>
             <span class="name">实验<small>/playground/</small></span>
             <span class="desc">可以上手玩的交互实验与原型。</span>
-            <span class="chip">筹备中</span>
+            <span class="chip">可玩</span>
             <span class="arrow" aria-hidden="true">→</span>
-          </span></li>
+          </a></li>
           <li><span class="lane is-locked" aria-disabled="true" title="栏目建设中">
             <span class="no" aria-hidden="true">04</span>
             <span class="name">收藏<small>/collection/</small></span>
