@@ -64,14 +64,14 @@
   function measure() {
     const width = stage.clientWidth;
     const cardW = width < 700
-      ? Math.round(Math.min(280, width * 0.76))
+      ? Math.round(Math.min(260, width * 0.66))
       : Math.round(Math.min(320, width * 0.34));
     stage.style.setProperty('--card-w', cardW + 'px');
     rx = width < 700
-      ? Math.max(150, width * 0.62)
+      ? Math.max(130, width * 0.46)
       : Math.max(240, Math.min(width * 0.42, 400));
-    rz = cardW * (width < 700 ? 0.38 : 0.46);
-    dragDistance = Math.max(180, rx * 1.12);
+    rz = cardW * (width < 700 ? 0.36 : 0.46);
+    dragDistance = Math.max(160, rx * 1.12);
     render();
   }
 
