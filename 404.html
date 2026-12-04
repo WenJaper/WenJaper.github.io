@@ -3,15 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 线上：为任意深度的失效 URL 建立站点根 base；本地 file://：保持文件相对路径。
+       CSS 在此按协议写出，避免浏览器预扫描提前按深层 URL 请求样式。 -->
+  <script>
+    (function () {
+      var online = location.protocol !== 'file:';
+      var root = online ? '/' : '';
+      var q = online ? '' : '?v=' + Date.now();
+      if (online) document.write('<base href="/">');
+      document.write('<link rel="stylesheet" href="' + root + 'style.css' + q + '">');
+    })();
+  </script>
   <meta name="theme-color" content="#faf9f6" />
-  <title>页面不存在 · WenJaper</title>
-  <meta name="description" content="你要找的页面不存在或尚未上线。从首页或已有栏目继续浏览。" />
-  <meta property="og:title" content="页面不存在 · WenJaper" />
-  <meta property="og:description" content="你要找的页面不存在或尚未上线。" />
+  <title>404 · WenJaper</title>
+  <meta name="description" content="这个页面不存在。" />
+  <meta property="og:title" content="404 · WenJaper" />
+  <meta property="og:description" content="这个页面不存在。" />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='30' font-weight='bold' fill='white' text-anchor='middle'%3EWJ%3C/text%3E%3C/svg%3E" />
-  <!-- GitHub Pages 用户站：本文件即全站 404 兜底页（无复杂动画，静态直出） -->
-  <link rel="stylesheet" href="/style.css" />
+  <!-- GitHub Pages 用户站：本文件即全站 404 兜底页（静态直出，无复杂动画） -->
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -22,21 +32,21 @@
 
   <a class="skip-link" href="#main">跳到主要内容</a>
 
-  <!-- 导航骨架与全站一致（可点项可用、未上线栏目保持禁用态如实标注） -->
+  <!-- 导航骨架与全站一致 -->
   <header class="site-header glassy" id="top">
     <nav class="nav" aria-label="主导航">
-      <a class="brand" href="/" aria-label="返回首页">WJ<span>.</span></a>
+      <a class="brand" href="index.html" aria-label="返回首页">WJ<span>.</span></a>
       <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="打开菜单">
         <span></span><span></span><span></span>
       </button>
       <ul class="nav-links" id="nav-links">
-        <li><a href="/">首页</a></li>
-        <li><a href="/projects/">作品</a></li>
-        <li><a href="/now/">现在</a></li>
+        <li><a href="index.html">首页</a></li>
+        <li><a href="projects/index.html">作品</a></li>
+        <li><a href="now/index.html">现在</a></li>
         <li><a aria-disabled="true" title="建设中">思考</a></li>
-        <li><a href="/playground/">实验</a></li>
+        <li><a href="playground/index.html">实验</a></li>
         <li><a aria-disabled="true" title="建设中">收藏</a></li>
-        <li><a aria-disabled="true" title="建设中">工具箱</a></li>
+        <li><a href="toolbox/index.html">工具箱</a></li>
       </ul>
       <button class="theme-toggle glassy" id="theme-toggle" type="button"
         aria-pressed="false" aria-label="切换深色模式">
@@ -46,16 +56,16 @@
     </nav>
   </header>
 
-  <main id="main">
-    <section class="section" id="not-found">
-      <div class="container contact-card">
-        <span class="section-index">404 / 页面不存在</span>
-        <h2>这里还没有东西。</h2>
-        <p>你要找的页面不存在——也可能是一个还没上线的栏目。已有内容从下面继续。</p>
-        <a class="btn btn-primary" href="/">回到首页 <span aria-hidden="true">→</span></a>
-        <a class="text-link" href="/projects/">或者去看看项目档案 <span aria-hidden="true">↗</span></a>
+  <main id="main" class="nf404-main">
+    <div class="container nf404">
+      <h1 class="nf404-code">404</h1>
+      <span class="nf404-rule" aria-hidden="true"></span>
+      <p class="nf404-text">这个页面不存在。</p>
+      <div class="nf404-actions">
+        <a class="btn btn-primary" href="index.html">返回首页 <span aria-hidden="true">→</span></a>
+        <button class="nf404-back" id="nf404-back" type="button">← 返回上一页</button>
       </div>
-    </section>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -66,6 +76,19 @@
   </footer>
 
   <button class="to-top glassy" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
-  <script src="/main.js" defer></script>
+  <script>
+    (function () {
+      var online = location.protocol !== 'file:';
+      var root = online ? '/' : '';
+      var q = online ? '' : '?v=' + Date.now();
+      document.write('<script src="' + root + 'main.js' + q + '" defer><\/script>');
+    })();
+  </script>
+  <script>
+    document.getElementById('nf404-back').addEventListener('click', function () {
+      if (history.length > 1) history.back();
+      else window.location.href = 'index.html';
+    });
+  </script>
 </body>
 </html>

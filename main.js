@@ -17,6 +17,90 @@ const API_REPOS = `https://api.github.com/users/${GITHUB_USER}/repos?per_page=10
 const MAX_PROJECTS = 6;
 const THEME_STORAGE_KEY = 'wenjaper-theme';
 
+/* ---------- 全站动效：渐进增强开关 ----------
+   CSS 默认所有内容可见；只有本脚本成功运行到这里才开启隐藏态与 JS 缓动。
+   若后续初始化抛错，1.2s 兜底会撤销 data-reveal，避免首屏长时间空白。 */
+const motionRoot = document.documentElement;
+motionRoot.dataset.smoothScroll = 'ready';
+motionRoot.dataset.reveal = 'ready';
+setTimeout(() => {
+  if (motionRoot.dataset.revealReady !== '1') motionRoot.removeAttribute('data-reveal');
+}, 1200);
+
+/* ---------- 锚点平滑滚动 ----------
+   自写 RAF + easeInOutCubic（慢起 / 中段加速 / 慢收），覆盖原生 scroll-behavior；
+   固定导航以实际底边补偿；用户滚轮、触摸、按键立刻接管，不与手动滚动打架。 */
+let smoothScrollRaf = 0;
+
+function cancelSmoothScroll() {
+  if (!smoothScrollRaf) return;
+  cancelAnimationFrame(smoothScrollRaf);
+  smoothScrollRaf = 0;
+}
+
+function scrollToY(target) {
+  cancelSmoothScroll();
+  const doc = document.documentElement;
+  const maxY = Math.max(0, doc.scrollHeight - window.innerHeight);
+  const end = Math.max(0, Math.min(target, maxY));
+  const start = window.scrollY || doc.scrollTop || 0;
+  const distance = end - start;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || Math.abs(distance) < 2) {
+    window.scrollTo(0, end);
+    return;
+  }
+  const duration = Math.min(900, Math.max(360, 260 + Math.abs(distance) * 0.42));
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let begin = 0;
+  const step = (now) => {
+    if (!begin) begin = now;
+    const p = Math.min(1, (now - begin) / duration);
+    window.scrollTo(0, start + distance * ease(p));
+    smoothScrollRaf = p < 1 ? requestAnimationFrame(step) : 0;
+  };
+  smoothScrollRaf = requestAnimationFrame(step);
+}
+
+function scrollToAnchor(id) {
+  const target = document.getElementById(id);
+  if (!target) return false;
+  const header = document.querySelector('.site-header');
+  const offset = header ? Math.max(0, header.getBoundingClientRect().bottom) + 14 : 24;
+  scrollToY(window.scrollY + target.getBoundingClientRect().top - offset);
+  return true;
+}
+
+window.addEventListener('wheel', cancelSmoothScroll, { passive: true });
+window.addEventListener('touchstart', cancelSmoothScroll, { passive: true });
+window.addEventListener('pointerdown', cancelSmoothScroll, { passive: true });
+window.addEventListener('keydown', (event) => {
+  if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
+    cancelSmoothScroll();
+  }
+});
+
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0
+    || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!event.target.closest) return;
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || link.hasAttribute('download')) return;
+  const hash = link.getAttribute('href');
+  if (!hash || hash === '#') return;
+  let id;
+  try { id = decodeURIComponent(hash.slice(1)); } catch (error) { return; }
+  if (!document.getElementById(id)) return;
+  event.preventDefault();
+  scrollToAnchor(id);
+  if (location.hash !== hash) history.pushState(null, '', hash);
+});
+
+window.addEventListener('popstate', () => {
+  if (!location.hash) { scrollToY(0); return; }
+  try { scrollToAnchor(decodeURIComponent(location.hash.slice(1))); } catch (error) { /* 无效 hash 忽略 */ }
+});
+
 const $ = (selector) => document.querySelector(selector);
 
 function escapeHtml(value) {
@@ -187,35 +271,64 @@ function setupNavigation() {
   sections.forEach((section) => observer.observe(section));
 }
 
-/* ---------- 滚动动画 / 回到顶部 ---------- */
+/* ---------- 滚动渐显 / 回到顶部 ---------- */
 function setupScrollEffects() {
-  const revealItems = document.querySelectorAll('.reveal');
-  // 含玻璃后代的容器改为纯位移入场（reveal-solid），避免祖先 opacity<1 截断 backdrop 采样
-  revealItems.forEach((item) => {
-    if (item.querySelector('.glassy')) item.classList.add('reveal-solid');
+  motionRoot.dataset.revealReady = '1';
+
+  // 只选内容块级元素，不给小文字、图标、导航做动画；Toolbox 无静态 reveal，一并纳入公共机制
+  const revealItems = [...document.querySelectorAll(
+    '.reveal, .tb-head h1, .tb-drawer, .tb-ws-title, .tb-flow'
+  )].filter((el, index, arr) => arr.indexOf(el) === index);
+
+  revealItems.forEach((el, index) => {
+    if (!el.dataset.revealBound) {
+      el.dataset.revealBound = '1';
+      // 含玻璃后代的容器只做位移入场，避免 opacity<1 创建 backdrop root 导致空玻璃
+      if (el.querySelector('.glassy')) el.classList.add('reveal-solid');
+      el.classList.add('reveal');
+    }
+    // 同一 section 内轻微错开，最多 4 档 × 60ms，不出现逐项等待
+    const section = el.closest('section') || document.body;
+    const siblings = [...section.querySelectorAll('.reveal')].filter((x) => x.dataset.revealBound);
+    el.style.transitionDelay = `${Math.min(Math.max(siblings.indexOf(el), 0), 4) * 60}ms`;
   });
-  if ('IntersectionObserver' in window) {
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) {
+    revealItems.forEach((el) => el.classList.add('is-visible'));
+  } else {
+    // 元素顶部进入视口 85% 处触发，只入场一次
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
         entry.target.classList.add('is-visible');
         observer.unobserve(entry.target);
       });
-    }, { threshold: 0.12 });
-    revealItems.forEach((item) => observer.observe(item));
-  } else {
-    revealItems.forEach((item) => item.classList.add('is-visible'));
+    }, { threshold: 0.01, rootMargin: '0px 0px -15% 0px' });
+    revealItems.forEach((el) => observer.observe(el));
+
+    // 首屏兜底：IO 回调延迟时，1s 后直接显示已在视口内的内容
+    setTimeout(() => {
+      revealItems.forEach((el) => {
+        if (el.classList.contains('is-visible')) return;
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.9) {
+          el.classList.add('is-visible');
+          observer.unobserve(el);
+        }
+      });
+    }, 1000);
   }
 
   const toTop = $('#to-top');
-  window.addEventListener('scroll', () => {
-    toTop.classList.toggle('visible', window.scrollY > 400);
-  }, { passive: true });
-  toTop.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+  if (toTop) {
+    window.addEventListener('scroll', () => {
+      toTop.classList.toggle('visible', window.scrollY > 400);
+    }, { passive: true });
+    toTop.addEventListener('click', () => scrollToY(0));
+  }
 
-  $('#year').textContent = new Date().getFullYear();
+  const year = $('#year');
+  if (year) year.textContent = new Date().getFullYear();
 }
 
 /* ---------- 液态玻璃能力检测 ---------- */

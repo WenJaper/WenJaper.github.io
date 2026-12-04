@@ -1,0 +1,218 @@
+/* ============================================================
+   Toolbox Gallery · 独立视觉原型
+   只作用于 prototype/toolbox-gallery.html；不进入正式 Toolbox。
+   空间关系由 JS 计算 transform，CSS 只负责材质、层级与响应式容器。
+   ============================================================ */
+
+.gallery-hero { padding-bottom: 0; }
+.gallery-hero .hero-desc { margin-bottom: 8px; }
+
+.gallery-section { padding: 28px 0 72px; }
+
+.gallery-stage {
+  position: relative;
+  height: 360px;
+  perspective: 1100px;
+  perspective-origin: 50% 46%;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+.gallery-stage:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: var(--r-md);
+}
+.gallery-stage.is-dragging { cursor: grabbing; }
+
+/* 画廊底线：一条低对比椭圆，说明运动路径，不做装饰性发光 */
+.gallery-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 57%;
+  width: min(760px, 88%);
+  height: 260px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scaleY(0.22);
+  pointer-events: none;
+}
+
+.gallery-track {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  /* preserve-3d 会让 Chromium 的命中测试停在画廊层；把事件让给卡片本身，
+     既保留真实 3D 上下文，也能正确点击侧卡与外链。 */
+  pointer-events: none;
+}
+
+.gallery-card {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: var(--card-w, 320px);
+  min-height: 234px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 22px 24px 20px;
+  position: absolute;
+  background: #fbfaf7;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.10);
+  transform-style: preserve-3d;
+  pointer-events: auto;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+body.dark .gallery-card {
+  background: #171b24;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36);
+}
+
+/* 三张卡片共用一套信息结构，但品牌色与标记形态不同，避免同一装饰模板 */
+.gallery-card[data-brand="note"] {
+  --brand: #4f46e5;
+  --brand-soft: rgba(79, 70, 229, 0.20);
+}
+.gallery-card[data-brand="note"] .gallery-mark { border-radius: 12px; }
+.gallery-card[data-brand="note"]::before {
+  content: "";
+  position: absolute; left: 0; top: 22px;
+  width: 2px; height: 38px;
+  background: var(--brand);
+}
+.gallery-card[data-brand="ease"] {
+  --brand: #0f766e;
+  --brand-soft: rgba(15, 118, 110, 0.20);
+}
+.gallery-card[data-brand="ease"] .gallery-mark { border-radius: 50%; }
+.gallery-card[data-brand="ease"]::before {
+  content: "";
+  position: absolute; right: 22px; top: 22px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--brand);
+}
+.gallery-card[data-brand="mirage"] {
+  --brand: #b45309;
+  --brand-soft: rgba(180, 83, 9, 0.20);
+}
+.gallery-card[data-brand="mirage"] .gallery-mark { border-radius: 4px 12px 4px 12px; }
+.gallery-card[data-brand="mirage"]::before {
+  content: "";
+  position: absolute; left: 24px; right: 24px; bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--brand), transparent);
+}
+
+body.dark .gallery-card[data-brand="note"] { --brand: #a5b4fc; --brand-soft: rgba(165, 180, 252, 0.28); }
+body.dark .gallery-card[data-brand="ease"] { --brand: #5eead4; --brand-soft: rgba(94, 234, 212, 0.24); }
+body.dark .gallery-card[data-brand="mirage"] { --brand: #fbbf24; --brand-soft: rgba(251, 191, 36, 0.26); }
+body.dark .gallery-mark { color: #0b0d12; }
+
+.gallery-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gallery-mark {
+  flex: 0 0 auto;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: -0.04em;
+  box-shadow: 0 8px 18px var(--brand-soft);
+}
+.gallery-brand {
+  color: var(--muted);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.gallery-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.12rem;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.gallery-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  flex: 1;
+}
+.gallery-link {
+  align-self: flex-start;
+  color: var(--brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+.gallery-link:hover { border-bottom-color: currentColor; }
+.gallery-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+
+.gallery-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+}
+.gallery-hint, .gallery-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-meta);
+}
+.gallery-hint kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font: inherit;
+  line-height: 18px;
+  text-align: center;
+}
+.gallery-count { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+.gallery-noscript { color: var(--muted); font-size: var(--fs-small); }
+
+.gallery-note-inner {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.gallery-note-inner p { margin: 0; color: var(--muted); font-size: var(--fs-small); }
+
+@media (max-width: 700px) {
+  .gallery-section { padding: 12px 0 56px; }
+  .gallery-stage { height: 300px; perspective: 820px; }
+  .gallery-stage::before { width: 130%; height: 220px; top: 58%; }
+  .gallery-card { min-height: 214px; padding: 18px 18px 16px; gap: 10px; border-radius: 12px; }
+  .gallery-mark { width: 34px; height: 34px; font-size: 0.9rem; }
+  .gallery-title { font-size: 1rem; }
+  .gallery-desc { font-size: 0.84rem; line-height: 1.5; }
+  .gallery-footer { align-items: flex-start; flex-direction: column; gap: 6px; }
+}
+
+@media (max-width: 420px) {
+  .gallery-stage { height: 286px; }
+  .gallery-card { min-height: 204px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-stage::before { display: none; }
+  .gallery-card { transition: none !important; }
+}

@@ -113,6 +113,8 @@ body.dark {
 *::after { box-sizing: border-box; }
 
 html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+/* JS 接管锚点缓动后关闭原生 smooth，避免双重缓动；JS 不可用时保留上面的原生平滑 */
+html[data-smooth-scroll="ready"] { scroll-behavior: auto; }
 
 body {
   margin: 0;
@@ -768,12 +770,21 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
 }
 .to-top:active { transform: scale(0.9); } /* 实验室 dock-item 按压语义 */
 
-/* 出场动画 */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.65s ease, transform 0.65s ease; }
-.reveal.is-visible { opacity: 1; transform: none; }
+/* 滚动渐显：默认全部可见；仅当 main.js 成功执行并打上 data-reveal 后才隐藏未入场元素。
+   JS 禁用 / 执行失败 / IO 不支持时内容始终可见（main.js 另有 1.2s 兜底撤销隐藏态）。 */
+html[data-reveal="ready"] .reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.62s cubic-bezier(0.22, 0.61, 0.36, 1),
+              transform 0.62s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+html[data-reveal="ready"] .reveal.is-visible { opacity: 1; transform: none; }
 /* reveal 与玻璃共存修复：含 .glassy 后代的容器只做位移入场——opacity<1 的祖先会创建
    backdrop root，玻璃入场期间将采样不到页面背景而出现"空玻璃"（Phase 1 审查发现的隐性 bug） */
-.reveal.reveal-solid { opacity: 1; transition: transform 0.65s ease; }
+html[data-reveal="ready"] .reveal.reveal-solid {
+  opacity: 1;
+  transition: transform 0.62s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
 
 /* 触屏按压反馈（hover:none 环境生效，不影响桌面 hover） */
 @media (hover: none) {
@@ -939,9 +950,12 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html, html[data-smooth-scroll="ready"] { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  .reveal { opacity: 1; transform: none; }
+  html[data-reveal="ready"] .reveal,
+  html[data-reveal="ready"] .reveal.reveal-solid {
+    opacity: 1 !important; transform: none !important; transition: none !important;
+  }
 }
 
 /* ---------- Phase 2.3 · 移动档背景（三条曲线专属画布） ----------
@@ -959,3 +973,132 @@ body.dark .to-top.glassy.glassy { background: rgba(24, 27, 36, 0.52); }
    缺口在 tint 降低后后果放大，按契约 §3.1a-4 补齐实色回退。 */
 .no-glass .nav-links { background: rgba(255, 255, 255, 0.96); }
 html.no-glass body.dark .nav-links { background: rgba(24, 27, 36, 0.96); }
+
+/* ---------- [9] Toolbox ----------
+   页面专属作用域 .tb-：资源目录是绝对主体，细线层级，不做徽章/卡片堆叠。 */
+#toolbox-head { padding: 88px 0 0; }
+#toolbox-head h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.6rem); letter-spacing: -0.04em; }
+#drawer { padding-top: 24px; }
+#workspace { padding-top: 40px; }
+.tb-ws-title { margin: 0 0 16px; font-size: var(--fs-h3); letter-spacing: -0.02em; }
+
+.tb-drawer { display: flex; flex-direction: column; gap: 14px; }
+.tb-toolbar { display: grid; grid-template-columns: minmax(240px, 1fr) auto; gap: 16px; align-items: center; }
+.tb-search {
+  width: 100%; padding: 11px 14px; border: 1px solid var(--line);
+  border-radius: var(--r-sm); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: var(--fs-small);
+}
+.tb-search::placeholder { color: var(--muted); opacity: 0.75; }
+.tb-search:focus { border-color: var(--primary); outline: 2px solid var(--soft); outline-offset: 1px; }
+.tb-modes, .tb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tb-chip {
+  display: inline-flex; align-items: center; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: var(--r-pill);
+  background: transparent; color: var(--muted); font-size: var(--fs-small); cursor: pointer;
+}
+.tb-chip:hover { color: var(--ink); border-color: var(--line-strong); }
+.tb-chip.is-active { color: var(--primary); border-color: var(--primary); background: var(--soft); font-weight: 700; }
+.tb-chips-tags .tb-chip {
+  padding: 4px 10px; border-color: transparent;
+  background: var(--tag-bg); color: var(--tag-ink); font-size: var(--fs-meta);
+}
+.tb-chips-tags .tb-chip:hover { color: var(--primary); border-color: transparent; }
+.tb-chips-tags .tb-chip.is-active { color: #fff; background: var(--primary); border-color: var(--primary); }
+body.dark .tb-chips-tags .tb-chip.is-active { color: #0b0d12; }
+.tb-results-line { border-top: 1px solid var(--line); padding-top: 10px; font-size: var(--fs-meta); color: var(--muted); }
+.tb-list { display: flex; flex-direction: column; }
+.tb-item { display: flex; align-items: flex-start; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.tb-item:first-child { border-top: 1px solid var(--line); }
+.tb-item-main { flex: 1; min-width: 0; }
+.tb-item-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.tb-item-title a { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); word-break: break-word; }
+.tb-item-title a:hover { color: var(--primary); }
+.tb-status { font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; }
+.tb-item-desc { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-small); }
+.tb-fav {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0;
+  border: 0; background: transparent; color: var(--muted); font-size: var(--fs-meta); cursor: pointer;
+}
+.tb-fav:hover { color: var(--primary); }
+.tb-fav[aria-pressed="true"] { color: var(--warn); font-weight: 700; }
+body.dark .tb-fav[aria-pressed="true"] { color: #fbbf24; }
+.tb-empty {
+  margin-top: 16px; padding: 36px 20px; text-align: center;
+  border: 1px dashed var(--line-strong); border-radius: var(--r-md);
+}
+.tb-empty strong { display: block; margin-bottom: 14px; }
+.tb-drawer [hidden] { display: none !important; }
+.tb-noscript { color: var(--muted); font-size: var(--fs-small); }
+
+.tb-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.tb-flow li { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tb-flow strong { font-size: var(--fs-small); }
+.tb-flow span { color: var(--muted); font-size: var(--fs-meta); }
+
+@media (max-width: 900px) {
+  .tb-toolbar { grid-template-columns: 1fr; }
+  .tb-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .tb-item { flex-wrap: wrap; gap: 6px; }
+  .tb-fav { margin-left: auto; }
+}
+
+/* ---------- [10] 404 · 极简兜底页 ----------
+   作用域 .nf404-：巨大编号作为唯一视觉主体，一句提示 + 两个返回入口。
+   全部取用公共 tokens，深浅主题自动跟随；不新增卡片/插画/小字。 */
+.nf404-main {
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.nf404 {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 96px 0 80px;
+}
+.nf404-code {
+  margin: 0;
+  font-size: clamp(6.5rem, 26vw, 17rem);
+  font-weight: 800;
+  line-height: 0.82;
+  letter-spacing: -0.09em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.nf404-rule {
+  width: 64px;
+  height: 2px;
+  margin: clamp(28px, 4vw, 44px) 0 clamp(20px, 3vw, 28px);
+  background: var(--primary);
+}
+.nf404-text {
+  margin: 0 0 32px;
+  color: var(--muted);
+  font-size: var(--fs-h3);
+}
+.nf404-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.nf404-back {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.nf404-back:hover { color: var(--ink); }
+
+@media (max-width: 600px) {
+  .nf404 { padding: 72px 0 56px; }
+  .nf404-code { letter-spacing: -0.07em; }
+  .nf404-actions { gap: 10px 18px; }
+}

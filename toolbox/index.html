@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf9f6" />
+  <title>Toolbox · WenJaper</title>
+  <meta name="description" content="WenJaper Toolbox — a curated digital drawer." />
+  <meta property="og:title" content="Toolbox · WenJaper" />
+  <meta property="og:description" content="A curated digital drawer." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://wenjaper.github.io/toolbox/" />
+  <!-- 契约 §3.7：栏目页 og:image MUST；无专属素材时使用全站默认图 -->
+  <meta property="og:image" content="https://wenjaper.github.io/assets/home-featured-live.png" />
+  <meta property="og:image:alt" content="WenJaper.github.io 线上首页截图" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='30' font-weight='bold' fill='white' text-anchor='middle'%3EWJ%3C/text%3E%3C/svg%3E" />
+  <!-- 共享样式：file:// 下附带时间版本，保存后刷新立即生效；线上保持原路径与缓存 -->
+  <script>
+    (function () {
+      var q = location.protocol === 'file:' ? '?v=' + Date.now() : '';
+      document.write('<link rel="stylesheet" href="../style.css' + q + '" />');
+    })();
+  </script>
+  <noscript><link rel="stylesheet" href="../style.css" /></noscript>
+</head>
+<body>
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs id="sdf-defs"></defs>
+  </svg>
+
+  <div class="bg-scene" aria-hidden="true"></div>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header glassy" id="top">
+    <nav class="nav" aria-label="主导航">
+      <a class="brand" href="../index.html" aria-label="返回首页">WJ<span>.</span></a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="打开菜单">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="../index.html">首页</a></li>
+        <li><a href="../projects/index.html">作品</a></li>
+        <li><a href="../now/index.html">现在</a></li>
+        <li><a href="../playground/index.html">实验</a></li>
+        <li><a aria-disabled="true" title="建设中">思考</a></li>
+        <li><a aria-disabled="true" title="建设中">收藏</a></li>
+        <li><a href="../toolbox/index.html" class="active" aria-current="page">工具箱</a></li>
+      </ul>
+      <button class="theme-toggle glassy" id="theme-toggle" type="button"
+        aria-pressed="false" aria-label="切换深色模式">
+        <span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span>
+        <span class="theme-label">深色模式</span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- 主标题：只保留 Toolbox -->
+    <section class="tb-head" id="toolbox-head">
+      <div class="container">
+        <h1>Toolbox</h1>
+      </div>
+    </section>
+
+    <!-- 资源目录：首屏主体 -->
+    <section class="section section-rule" id="drawer">
+      <div class="container">
+        <div class="tb-drawer" id="drawer-app">
+          <div class="tb-toolbar">
+            <input class="tb-search" id="tb-search" type="search" aria-label="搜索资源" placeholder="搜索名称、描述或标签…" autocomplete="off" />
+            <div class="tb-modes" role="group" aria-label="快捷入口">
+              <button class="tb-chip is-active" type="button" data-tb-mode="all" aria-pressed="true">全部</button>
+              <button class="tb-chip" type="button" data-tb-mode="favorites" aria-pressed="false">收藏</button>
+              <button class="tb-chip" type="button" data-tb-mode="recent" aria-pressed="false">最近添加</button>
+            </div>
+          </div>
+
+          <div class="tb-chips" id="tb-categories" role="group" aria-label="分类筛选"></div>
+          <div class="tb-chips tb-chips-tags" id="tb-tags" role="group" aria-label="标签筛选"></div>
+
+          <div class="tb-results-line"><span id="tb-count" aria-live="polite">3 项</span></div>
+          <div class="tb-list" id="tb-list"></div>
+          <div class="tb-empty" id="tb-empty" hidden>
+            <strong>没有匹配的资源。</strong>
+            <button class="btn btn-ghost" id="tb-reset" type="button">清除筛选</button>
+          </div>
+          <noscript><p class="tb-noscript">需要启用 JavaScript 才能使用搜索与筛选。</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <!-- 次要区域：仅保留真实工作流，空模块不占位 -->
+    <section class="section section-rule section-muted" id="workspace">
+      <div class="container">
+        <h2 class="tb-ws-title">Workspace</h2>
+        <ol class="tb-flow">
+          <li><strong>ChatGPT</strong><span>讨论、分析与规划</span></li>
+          <li><strong>Trae / WorkBuddy</strong><span>代码执行</span></li>
+          <li><strong>GitHub</strong><span>版本管理</span></li>
+          <li><strong>GitHub Pages</strong><span>网站发布</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="contact">
+      <div class="container contact-card">
+        <h2>想聊聊？</h2>
+        <p>合作、交流或者打个招呼，都欢迎。</p>
+        <a class="btn btn-primary" href="https://github.com/WenJaper" target="_blank" rel="noopener noreferrer">在 GitHub 上联系我 <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span id="year">2026</span> WenJaper. 保留所有权利。</p>
+      <p>用 HTML、CSS 和一点点好奇心构建。</p>
+    </div>
+  </footer>
+
+  <button class="to-top glassy" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
+  <script>
+    (function () {
+      var q = location.protocol === 'file:' ? '?v=' + Date.now() : '';
+      document.write('<script src="../main.js' + q + '" defer><\/script>');
+      document.write('<script src="data.js' + q + '" defer><\/script>');
+      document.write('<script src="app.js' + q + '" defer><\/script>');
+    })();
+  </script>
+</body>
+</html>

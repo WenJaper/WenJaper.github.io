@@ -15,7 +15,14 @@
   <meta property="og:image:alt" content="WenJaper.github.io 线上首页截图" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='30' font-weight='bold' fill='white' text-anchor='middle'%3EWJ%3C/text%3E%3C/svg%3E" />
   <!-- 公共骨架（Phase 3 建立）：根绝对路径共享资产，零页面专属样式 -->
-  <link rel="stylesheet" href="/style.css" />
+  <!-- 共享样式：file:// 下附带时间版本，保存后刷新立即生效；线上保持原路径与缓存 -->
+  <script>
+    (function () {
+      var q = location.protocol === 'file:' ? '?v=' + Date.now() : '';
+      document.write('<link rel="stylesheet" href="../style.css' + q + '" />');
+    })();
+  </script>
+  <noscript><link rel="stylesheet" href="../style.css" /></noscript>
 </head>
 <body>
   <!-- SDF 折射滤镜载体：与全站同构（契约 §4.1 共享锚点，main.js 缺失守卫） -->
@@ -30,18 +37,18 @@
   <!-- 公共导航：「实验」为当前页；/projects/ /now/ 已上线；思考/收藏/工具箱禁用态如实占位 -->
   <header class="site-header glassy" id="top">
     <nav class="nav" aria-label="主导航">
-      <a class="brand" href="/" aria-label="返回首页">WJ<span>.</span></a>
+      <a class="brand" href="../index.html" aria-label="返回首页">WJ<span>.</span></a>
       <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="打开菜单">
         <span></span><span></span><span></span>
       </button>
       <ul class="nav-links" id="nav-links">
-        <li><a href="/">首页</a></li>
-        <li><a href="/projects/">作品</a></li>
-        <li><a href="/now/">现在</a></li>
-        <li><a href="/playground/" class="active" aria-current="page">实验</a></li>
+        <li><a href="../index.html">首页</a></li>
+        <li><a href="../projects/index.html">作品</a></li>
+        <li><a href="../now/index.html">现在</a></li>
+        <li><a href="../playground/index.html" class="active" aria-current="page">实验</a></li>
         <li><a aria-disabled="true" title="建设中">思考</a></li>
         <li><a aria-disabled="true" title="建设中">收藏</a></li>
-        <li><a aria-disabled="true" title="建设中">工具箱</a></li>
+        <li><a href="../toolbox/index.html">工具箱</a></li>
       </ul>
       <button class="theme-toggle glassy" id="theme-toggle" type="button"
         aria-pressed="false" aria-label="切换深色模式">
@@ -66,14 +73,14 @@
       </div>
     </section>
 
-    <!-- 01 / 实验索引：4 张卡片按性质差异化展示，链接指向 prototype/ 原始页面（全部已实测可访问）。
+    <!-- 01 / 实验索引：3 张卡片按性质差异化展示，链接指向 prototype/ 原始页面（全部已实测可访问）。
          卡片结构复用 .project-card 家族，状态标签复用 .chip——零新增样式。 -->
     <section class="section section-rule" id="experiments">
       <div class="container">
         <div class="section-head reveal">
           <span class="section-index">01 / 实验索引</span>
-          <h2>四个页面</h2>
-          <span class="hint">2026-11 · 全部为开发过程的历史原型</span>
+          <h2>三个页面</h2>
+          <span class="hint">2026-11 – 2026-12 · 全部为开发过程的原型记录</span>
         </div>
         <div class="project-grid reveal" id="lab-grid">
           <article class="project-card">
@@ -84,19 +91,8 @@
               <span>2026-11-28</span>
               <span>独立样式与脚本</span>
             </div>
-            <a href="/prototype/liquid-glass-lab.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
-            <a class="text-link" href="/prototype/recordings/liquid-glass-lab-demo.webm" target="_blank" rel="noopener noreferrer">先看演示录屏（webm · 约 4 MB） <span aria-hidden="true">↗</span></a>
-          </article>
-
-          <article class="project-card">
-            <span class="chip">技术实验</span>
-            <h3>边缘折射 · Round 1b</h3>
-            <p>纯位移边缘折射的验证页——正式站现在的边缘折射体系，就是这一轮实验定型的。页面内置修改前后的对照。</p>
-            <div class="project-meta">
-              <span>2026-11-29</span>
-              <span>折射体系前身</span>
-            </div>
-            <a href="/prototype/material-lab-optics.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
+            <a href="../prototype/liquid-glass-lab.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="../prototype/recordings/liquid-glass-lab-demo.webm" target="_blank" rel="noopener noreferrer">先看演示录屏（webm · 约 4 MB） <span aria-hidden="true">↗</span></a>
           </article>
 
           <article class="project-card">
@@ -107,18 +103,18 @@
               <span>2026-11-29</span>
               <span>自包含单页</span>
             </div>
-            <a href="/prototype/material-lab.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
+            <a href="../prototype/material-lab.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
           </article>
 
           <article class="project-card">
-            <span class="chip">诊断实验</span>
-            <h3>filter region 诊断</h3>
-            <p>SVG 滤镜 region 边界效应的对照记录。如实标注：这是排障用的诊断实验，不是成熟工具——留在这里只为了让问题定位过程可回看。</p>
+            <span class="chip live">视觉原型 · 可玩</span>
+            <h3>Toolbox Gallery</h3>
+            <p>三条真实 Toolbox 资源的横向卡片画廊探索：中心聚焦、透视侧卡、拖动吸附与方向键切换。独立原型，不进入正式 Toolbox。</p>
             <div class="project-meta">
-              <span>2026-11-28</span>
-              <span>内部记录性质</span>
+              <span>2026-12-04</span>
+              <span>独立样式与脚本</span>
             </div>
-            <a href="/prototype/diag25-region.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
+            <a href="../prototype/toolbox-gallery.html" target="_blank" rel="noopener noreferrer">打开实验 <span aria-hidden="true">→</span></a>
           </article>
         </div>
       </div>
@@ -134,7 +130,7 @@
         <p class="hero-desc reveal" style="margin-bottom:0">
           每个实验页都有自己独立的样式系统，诞生于当时的设计基线，没有接入正式站的公共骨架与主题切换。
           它们被原样保留在这里——被迭代之前的形态本身就是过程记录。
-          想看正式体系的现状，回<a class="text-link" href="/">首页</a>，或看<a class="text-link" href="/projects/">项目档案</a>里的建设实录。
+          想看正式体系的现状，回<a class="text-link" href="../index.html">首页</a>，或看<a class="text-link" href="../projects/index.html">项目档案</a>里的建设实录。
         </p>
       </div>
     </section>
@@ -158,6 +154,11 @@
   </footer>
 
   <button class="to-top glassy" id="to-top" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
-  <script src="/main.js" defer></script>
+  <script>
+    (function () {
+      var q = location.protocol === 'file:' ? '?v=' + Date.now() : '';
+      document.write('<script src="../main.js' + q + '" defer><\/script>');
+    })();
+  </script>
 </body>
 </html>
