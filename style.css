@@ -632,7 +632,10 @@ html.no-glass body.dark .btn-ghost.glassy.glassy { background: rgba(24, 27, 36, 
 .section-head .hint { color: var(--muted); font-size: var(--fs-small); margin-left: auto; }
 
 /* 01 关于·方式（冻结稿 split 双栏）：正文左 / 编号行清单右 */
-.split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: start; }
+/* Phase 3 栅格迁移：列数交给统一变量；gap 保持 64px */
+.split { display: grid; grid-template-columns: repeat(var(--wj-cols), minmax(0, 1fr)); gap: 64px; align-items: start; }
+.split > .about-body { grid-column: span 7; }
+.split > .tool-list { grid-column: span 5; }
 .about-body p { color: var(--muted); font-size: 1.05rem; max-width: 680px; }
 .about-body .dim { opacity: 0.75; }
 /* 编号行清单（冻结稿 tool-list）：细线分隔行式，非卡片 */
@@ -647,7 +650,10 @@ body.dark .tool-list .no { color: rgba(255, 255, 255, 0.30); }
 .text-link:hover { color: var(--primary-dark); }
 
 /* 02 精选作品（冻结稿 work-grid 不对称双栏）：大卡左 / 证据带右 */
-.work-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: start; }
+/* Phase 3 栅格迁移：列数交给统一变量；gap 保持 48px */
+.work-grid { display: grid; grid-template-columns: repeat(var(--wj-cols), minmax(0, 1fr)); gap: 48px; align-items: start; }
+.work-grid > .feature-card { grid-column: span 7; }
+.work-grid > .ev-side { grid-column: span 5; }
 .feature-card { display: block; }
 .media-frame {
   border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden;
@@ -693,7 +699,9 @@ body.dark .lane .no { color: rgba(255, 255, 255, 0.30); }
 /* Phase 3 恢复（被 Phase 2 死代码清理误删——loadProjects 模板保留但配套样式未留）：
    .project-grid/.project-card 家族，原文取自 git b5e8365a^:style.css:568-586；
    var(--radius)→var(--r-lg)（旧 token 已删）；.project-tag 按契约 §3.2 保持 .chip 组合规则不恢复旧配色 */
-.project-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+/* Phase 2 栅格迁移：列数交给统一变量；gap 保持 20px，卡片间距观感不变 */
+.project-grid { display: grid; grid-template-columns: repeat(var(--wj-cols), minmax(0, 1fr)); gap: 20px; }
+.project-grid > .project-card { grid-column: span 4; }
 .project-card {
   display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
   background: var(--surface); border: 1px solid var(--line);
@@ -879,7 +887,7 @@ html[data-reveal="ready"] .reveal.reveal-solid {
      因此导航条、正文与其它页面全部保持原值。 */
   .nav-links a:not(.active):not([aria-disabled="true"]) { color: #4d586b; }
   body.dark .nav-links a:not(.active):not([aria-disabled="true"]) { color: #aab4c6; }
-  .project-grid { grid-template-columns: repeat(2, 1fr); }
+  /* Phase 2：.project-grid 由 --wj-cols=8 + span 4 自然得两列，旧覆盖已移除 */
   .nav-links .nav-cta { text-align: center; margin-top: 8px; }
   .hero { padding-top: 104px; }
   .hero-grid { grid-template-columns: 1fr; gap: 44px; text-align: center; }
@@ -888,9 +896,13 @@ html[data-reveal="ready"] .reveal.reveal-solid {
   .hero-visual { gap: 14px; }
   /* 状态卡与主题开关保持流内堆叠（此前 B2 修复的绝对定位重叠问题随头像移除一并消解） */
   /* 01 双栏 → 单列（沿用原 about 双栏区块的单列节奏） */
-  .split { grid-template-columns: 1fr; gap: 28px; }
+  /* Phase 3：--wj-cols=8 下两个子区域满列纵向排列，gap 28px 保持 */
+  .split { gap: 28px; }
+  .split > .about-body, .split > .tool-list { grid-column: 1 / -1; }
   /* 02 双栏 → 单列 */
-  .work-grid { grid-template-columns: 1fr; gap: 32px; }
+  /* Phase 3：--wj-cols=8 下两个子区域满列纵向排列，gap 32px 保持 */
+  .work-grid { gap: 32px; }
+  .work-grid > .feature-card, .work-grid > .ev-side { grid-column: 1 / -1; }
   /* 03 lane 五列 → 两行制（名称+chip 首行，描述跨全宽；编号/箭头隐藏） */
   .lane { grid-template-columns: auto 1fr auto; row-gap: 6px; padding: 18px 2px; }
   .lane .no, .lane .arrow { display: none; }
@@ -944,7 +956,7 @@ html[data-reveal="ready"] .reveal.reveal-solid {
   .ev-row .num { font-size: 1.5rem; min-width: 48px; }
   .ev-row .src { display: none; }
   .stage-slot { min-height: 110px; }
-  .project-grid { grid-template-columns: 1fr; }
+  /* Phase 2：.project-grid 由 --wj-cols=4 + span 4 自然得单列，旧覆盖已移除 */
   .contact-card { padding: 56px 20px; }
   .footer-inner { flex-direction: column; gap: 6px; }
 }
@@ -1031,18 +1043,23 @@ body.dark .tb-fav[aria-pressed="true"] { color: #fbbf24; }
 .tb-drawer [hidden] { display: none !important; }
 .tb-noscript { color: var(--muted); font-size: var(--fs-small); }
 
-.tb-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+/* Phase 4 栅格迁移：列数交给统一变量；gap 保持 16px */
+.tb-flow { display: grid; grid-template-columns: repeat(var(--wj-cols), minmax(0, 1fr)); gap: 16px; }
+.tb-flow > li { grid-column: span 3; }
 .tb-flow li { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--line); }
 .tb-flow strong { font-size: var(--fs-small); }
 .tb-flow span { color: var(--muted); font-size: var(--fs-meta); }
 
 @media (max-width: 900px) {
   .tb-toolbar { grid-template-columns: 1fr; }
-  .tb-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Phase 4：--wj-cols=8 下 li span 4 自然得两列，旧覆盖已移除 */
+  .tb-flow > li { grid-column: span 4; }
 }
 @media (max-width: 600px) {
   .tb-item { flex-wrap: wrap; gap: 6px; }
   .tb-fav { margin-left: auto; }
+  /* Phase 4：--wj-cols=4 下 li span 2 保持两列 */
+  .tb-flow > li { grid-column: span 2; }
 }
 
 /* ---------- [10] 404 · 极简兜底页 ----------
@@ -1101,4 +1118,68 @@ body.dark .tb-fav[aria-pressed="true"] { color: #fbbf24; }
   .nf404 { padding: 72px 0 56px; }
   .nf404-code { letter-spacing: -0.07em; }
   .nf404-actions { gap: 10px 18px; }
+}
+/* ---------- Phase 2.4 形状驱动光学层（正式实施） ----------
+   高光/暗边来自 SDF 梯度法线与光源方向计算的 RGBA 图层，
+   取代固定的 inset 描边与 104° 渐变；不新增第二套材质系统。 */
+html:not(.no-glass) .site-header.glassy.glassy.optical { box-shadow: none; }
+html:not(.no-glass) .site-header.glassy.glassy.optical::before,
+html:not(.no-glass) .site-header.glassy.glassy.optical::after {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  border-radius: inherit; pointer-events: none; display: block;
+}
+html:not(.no-glass) .site-header.glassy.glassy.optical::before {
+  background: none;
+  background-image: var(--p24-opt-light-center);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+html:not(.no-glass) .site-header.glassy.glassy.optical::after { background: none; }
+html:not(.no-glass) .site-header.glassy.glassy.optical[data-p24-light="left"]::before {
+  background-image: var(--p24-opt-light-left);
+}
+html:not(.no-glass) .site-header.glassy.glassy.optical[data-p24-light="right"]::before {
+  background-image: var(--p24-opt-light-right);
+}
+html:not(.no-glass) body.dark .site-header.glassy.glassy.optical::before {
+  background-image: var(--p24-opt-dark-center);
+}
+html:not(.no-glass) body.dark .site-header.glassy.glassy.optical[data-p24-light="left"]::before {
+  background-image: var(--p24-opt-dark-left);
+}
+html:not(.no-glass) body.dark .site-header.glassy.glassy.optical[data-p24-light="right"]::before {
+  background-image: var(--p24-opt-dark-right);
+}
+
+/* ============================================================
+   [9] 12 列响应式栅格底层（Phase 1 · 基础层）
+   纯增量追加：不修改 .container，也不迁移任何既有组件布局。
+   列数 / 列间距沿用 900px / 600px 断点；手机列间距与 .container
+   的 16px 左右边距保持同一节奏。
+   ============================================================ */
+:root {
+  /* 栅格列数与列间距：桌面 12/24，平板 8/20，手机 4/16 */
+  --wj-cols: 12;
+  --wj-gap: 24px;
+}
+
+.wj-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--wj-cols), minmax(0, 1fr));
+  gap: var(--wj-gap);
+}
+
+@media (max-width: 900px) {
+  :root {
+    --wj-cols: 8;
+    --wj-gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --wj-cols: 4;
+    --wj-gap: 16px;
+  }
 }

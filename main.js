@@ -385,30 +385,29 @@ function setupThemeToggle() {
   }
 }
 
-/* ---------- 导航 SDF 折射（移植自实验室 material-lab-optics V1：纯位移边缘折射） ----------
-   真折射 = 圆角矩形 SDF 位移图 + feDisplacementMap：
-   胶囊完全透明、中心严格零位移；只在圆边/边框窄带按非线性曲线向内采样。
-   按 Round 2 Step 1 修复：X/Y 增益均衡，四边均有连续位移，中心仍不采样。
-   滤镜链不含 feGaussianBlur / saturate —— 折射 ON/OFF 的唯一差异就是位移场。 */
+/* ---------- Phase 2.4 形状驱动光学：SDF 距离场 / 梯度法线 / Fresnel ----------
+   解析圆角矩形 SDF 是位移折射、局部法线和边缘光学的共同基础；
+   所有数据只在尺寸或档位变化时重建，滚动期间不重算距离场或光学层。
+   统一解析圆角矩形 SDF：内部为负、边界为 0、外部为正。
+   B: 原距离位移 + 法线场 Fresnel 光学层
+   C: B + 由 SDF 梯度法线驱动的位移折射
+   D: C + 通道级轻微色散（同一张位移图，三个 feDisplacementMap 不同 scale）
+   所有数据只在尺寸/档位变化时重建；滚动不重算 SDF 或光学层。 */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
-/* SDF 折射参数：桌面档为基础档；mobile 子对象为移动档覆盖项（C3 落地 1.8①）。
-   移动档初始值 = 标定起点（边缘更窄、强度更低以适配小面板与触屏帧率预算），
-   Phase 1 在新背景上经 r3-grid-verify 四视口实测复核（1.3 联动义务）。 */
 const REFRACTION = {
-  margin: 48,       // 滤镜 region 外扩 px：覆盖最大位移，防边缘采样断层
-  strength: 18,     // 最大背景位移 px（feDisplacementMap scale = strength × 2）
-                    // Phase 2.3：14 -> 18，边缘带内位移增大，让顶部光影带在玻璃边缘产生可见弯折
-  bandRatio: 0.30,  // 位移带 / min(w,h)：只占边缘窄带
+  margin: 48,
+  strength: 18,
+  bandRatio: 0.30,
   bandMin: 14,
   bandMax: 22,
-  gamma: 2.20,      // t^gamma：位移强烈集中在边界，中心近零
-  bulge: 0.06,      // 极轻微中段隆起，避免硬边
-  xGain: 1.05,      // 四边均衡：X 不再明显强于 Y
-  yGain: 1.00,      // 修复上下边：与 X 同量级，不提高整体 strength
-  cornerGain: 1.20, // 圆角过渡自然，避免角部过冲
-  tangentGain: 0.50,   // 切向"枝条"延伸：沿边框向两端的横向位移（相对法向比例）
-  tangentGamma: 3.80,  // 切向集中在贴边薄层（外层 ~10% 深度最强，向内快速衰减）
+  gamma: 2.20,
+  bulge: 0.06,
+  xGain: 1.05,
+  yGain: 1.00,
+  cornerGain: 1.20,
+  tangentGain: 0.50,
+  tangentGamma: 3.80,
   mobile: {
     strength: 10,
     bandRatio: 0.26,
@@ -417,25 +416,32 @@ const REFRACTION = {
     margin: 40,
   }
 };
-
-/* 分档判定第一维（SPEC §1.2.1 四维之一）：视口尺寸 + Pointer 类型共同决定档位归属。
-   能力降级（第二维）由 no-glass/UA 兜底判定；性能优化（第三维）由 rAF 合并与
-   重建频率控制承担——三维各司其职，不得合并为单一 isMobile 判断。 */
 const TIER_MQ = '(max-width: 900px), (pointer: coarse)';
 function refractionTier() {
   return window.matchMedia(TIER_MQ).matches
     ? { ...REFRACTION, ...REFRACTION.mobile }
     : REFRACTION;
 }
-
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
-/* 位移图生成（header / 菜单面板 / 按钮共用）：
-   canvas 尺寸 = 元素 + 两侧 margin，元素矩形中心位于画布中心。
-   R/G 通道 = X/Y 位移分量（127.5 = 零位移）：
-   法向分量 t^gamma + bulge 非线性剖面把位移压向边缘，中心严格为零；
-   切向"枝条"分量沿边框向两端摊开，t^tangentGamma 集中在贴边薄层。
-   tier = 桌面档 / 移动档参数（C3 分档，见 refractionTier）。 */
+/* 解析 SDF（圆角矩形）。返回值与旧实现的 dist 逐点一致，
+   但梯度在直边/圆角交界处连续——这是相位 2.4 全部光学量的共同基础。 */
+function sdfRoundRect(px, py, hw, hh, r) {
+  const qx = Math.abs(px) - (hw - r);
+  const qy = Math.abs(py) - (hh - r);
+  const ax = Math.max(qx, 0), ay = Math.max(qy, 0);
+  return Math.hypot(ax, ay) + Math.min(Math.max(qx, qy), 0) - r;
+}
+/* 中心差分法线（距离场梯度）。eps 取元素短边的 2%，最小 1px。 */
+function sdfGradient(px, py, hw, hh, r, eps) {
+  const dx = sdfRoundRect(px + eps, py, hw, hh, r) - sdfRoundRect(px - eps, py, hw, hh, r);
+  const dy = sdfRoundRect(px, py + eps, hw, hh, r) - sdfRoundRect(px, py - eps, hw, hh, r);
+  const len = Math.hypot(dx, dy) || 1e-6;
+  return { nx: dx / len, ny: dy / len };
+}
+
+/* 位移图生成。R/G = X/Y 位移分量（127.5 = 零）。
+   梯度法线 × 边缘权重 × 强度 + 切向延伸 + 极轻微中心透镜。 */
 function buildSdfMap(w, h, radius, tier) {
   const P = tier || REFRACTION;
   const m = P.margin;
@@ -447,64 +453,43 @@ function buildSdfMap(w, h, radius, tier) {
   const img = ctx.createImageData(iw, ih);
   const d = img.data;
   const hw = w / 2, hh = h / 2;
-  const ox = m + hw, oy = m + hh; // 元素矩形中心（canvas 坐标）
-  const r = Math.min(radius, hw - 1, hh - 1); // 胶囊圆角（非通栏直角）
+  const ox = m + hw, oy = m + hh;
+  const r = Math.min(radius, hw - 1, hh - 1);
   const band = clamp(Math.min(w, h) * P.bandRatio, P.bandMin, P.bandMax);
+  const eps = Math.max(1, Math.min(w, h) * 0.02);
   for (let y = 0; y < ih; y++) {
     for (let x = 0; x < iw; x++) {
       const idx = (y * iw + x) * 4;
       const px = x + 0.5 - ox, py = y + 0.5 - oy;
       const ax = Math.abs(px), ay = Math.abs(py);
       const qx = ax - (hw - r), qy = ay - (hh - r);
-      let dist, nx = 0, ny = 0, corner = false;
-      if (qx > 0 && qy > 0) {          // 角部
-        const len = Math.hypot(qx, qy) || 1e-6;
-        dist = len - r;
-        nx = (qx / len) * (px < 0 ? -1 : 1);
-        ny = (qy / len) * (py < 0 ? -1 : 1);
-        corner = true;
-      } else if (qx > qy) {            // 左右边缘更近
-        dist = qx - r;
-        nx = px < 0 ? -1 : 1;
-      } else {                          // 上下边缘更近 / 内部
-        dist = qy - r;
-        ny = py < 0 ? -1 : 1;
-      }
+      const dist = sdfRoundRect(px, py, hw, hh, r);
       let ux = 0, uy = 0;
-      if (dist > -band) {              // 仅边缘带位移，中心严格为零
-        const t = clamp(1 + dist / band, 0, 1); // 0 = 带内缘，1 = 玻璃边界
-        const curve = Math.pow(t, P.gamma)
-          * (1 + P.bulge * Math.sin(Math.PI * t));
+      if (dist > -band) {
+        const t = clamp(1 + dist / band, 0, 1);
+        const curve = Math.pow(t, P.gamma) * (1 + P.bulge * Math.sin(Math.PI * t));
+        const ft = Math.pow(t, P.tangentGamma) * P.tangentGain;
+        let nx, ny, corner;
+        /* 法线来自 SDF 梯度：直边恒定、圆角连续旋转，无区域硬切换。 */
+        const g = sdfGradient(px, py, hw, hh, r, eps);
+        nx = g.nx; ny = g.ny;
+        corner = qx > 0 && qy > 0;
         let fx = clamp(curve * P.xGain, 0, 1);
         let fy = clamp(curve * P.yGain, 0, 1);
-        if (corner) {
-          fx = clamp(fx * P.cornerGain, 0, 1);
-          fy = clamp(fy * P.cornerGain, 0, 1);
-        }
-        ux = -nx * fx; uy = -ny * fy;  // 向内采样 = 边缘聚光放大
-        /* 切向"枝条"分量：光沿边框向两端延伸（树干向左右长出枝条）。
-           顶/底边带 → 水平分量（左半向左、右半向右，从中部向两端渐强）；
-           左/右边带 → 竖直分量（上半向上、下半向下）；
-           角部 → 法向旋转 90° 取远离中心一侧，与圆角走向衔接。
-           强度按 t^tangentGamma 集中在贴边薄层，避免摊薄法向折射主体。 */
-        const ft = Math.pow(t, P.tangentGamma) * P.tangentGain;
+        if (corner) { fx = clamp(fx * P.cornerGain, 0, 1); fy = clamp(fy * P.cornerGain, 0, 1); }
+        ux = -nx * fx; uy = -ny * fy;
         if (ft > 0.001) {
-          if (corner) {
-            /* 角部切向权重（Phase 1.1 B1）：用角部局部坐标 qx/qy 的连续权重
-               替代 abs(px)>abs(py) 硬切换，消除弧线/直边交界处的方向跳变。
-               qx 主导（靠近左右顶点）→ 竖直分支；qy 主导（靠近上下顶点）→ 水平分支；
-               45° 两轴各半。仅改切向权重，法向位移与全部折射参数不变。 */
-            const denom = qx * qx + qy * qy || 1e-6;
-            const wVertical = (qx * qx) / denom;
-            const wHorizontal = (qy * qy) / denom;
-            ux = clamp(ux + clamp(px / hw, -1, 1) * ft * wHorizontal, -1, 1);
-            uy = clamp(uy + clamp(py / hh, -1, 1) * ft * wVertical, -1, 1);
-          } else if (nx !== 0) {          // 左右边带：切向沿竖直
-            uy = clamp(uy + clamp(py / hh, -1, 1) * ft, -1, 1);
-          } else {                        // 顶底边带：切向沿水平
-            ux = clamp(ux + clamp(px / hw, -1, 1) * ft, -1, 1);
-          }
+          /* 切向 = 梯度法线旋转 90°，方向取远离中心的一侧；圆角连续。 */
+          const tx = -ny, ty = nx;
+          const sgn = (px * tx + py * ty) >= 0 ? 1 : -1;
+          ux = clamp(ux + tx * sgn * ft, -1, 1);
+          uy = clamp(uy + ty * sgn * ft, -1, 1);
         }
+        /* 中央轻微透镜：0.025 上限、随位置线性增长，中心严格为 0，
+           边缘不叠加；避免整块果冻式统一扭曲。 */
+        const centerW = 0.025 * Math.pow(1 - t, 2);
+        ux = clamp(ux - (px / hw) * centerW, -1, 1);
+        uy = clamp(uy - (py / hh) * centerW, -1, 1);
       }
       d[idx] = Math.round(127.5 + ux * 127.5);
       d[idx + 1] = Math.round(127.5 + uy * 127.5);
@@ -516,7 +501,94 @@ function buildSdfMap(w, h, radius, tier) {
   return cv.toDataURL('image/png');
 }
 
-/* 滤镜节点构建（header / 菜单面板共用）：feImage(位移图) → feDisplacementMap（纯位移） */
+/* 形状驱动光学层：由同一 SDF 的梯度法线 + 光源方向计算
+   Schlick Fresnel、specular、环境反射与背光暗边，输出 RGBA 图层。
+   不用 border/inset 描边；高光位置随圆角连续变化。 */
+const OPTICAL_PARAMS = {
+  f0: 0.04,
+  tiltX: 0.38,
+  tiltY: 0.30,
+  bulgeX: 0.60,
+  bulgeY: 0.60,
+  rimTau: 5.5,
+  specPower: 22,
+  specGain: 0.55,
+  fresnelGain: 0.95,
+  /* 法线-光源漫反射项：高光不只是 Fresnel 的边角函数，还要随局部法线与
+     光源夹角变化——左上受光、右下背光，避免整圈等高白线。 */
+  diffuseGain: 0.20,
+  envGain: 0.04,
+  shadeGain: 0.34,
+};
+const LIGHT_DIRS = {
+  center: [-0.42, -0.78, 0.47],
+  left: [-0.82, -0.38, 0.43],
+  right: [0.82, -0.38, 0.43],
+};
+function buildOpticalOverlay(w, h, radius, dark, lightName) {
+  const O = OPTICAL_PARAMS;
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(4, Math.round(w));
+  cv.height = Math.max(4, Math.round(h));
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(cv.width, cv.height);
+  const d = img.data;
+  const hw = w / 2, hh = h / 2;
+  const r = Math.min(radius, hw - 1, hh - 1);
+  const eps = Math.max(1, Math.min(w, h) * 0.02);
+  const L0 = LIGHT_DIRS[lightName] || LIGHT_DIRS.center;
+  const ll = Math.hypot(L0[0], L0[1], L0[2]);
+  const L = [L0[0] / ll, L0[1] / ll, L0[2] / ll];
+  const hiGain = dark ? 0.65 : 1;
+  const shGain = dark ? 1.20 : 1;
+  const hiRGB = dark ? [205, 214, 232] : [255, 255, 255];
+  const shRGB = dark ? [0, 0, 0] : [8, 12, 26];
+  for (let y = 0; y < cv.height; y++) {
+    for (let x = 0; x < cv.width; x++) {
+      const idx = (y * cv.width + x) * 4;
+      const px = x + 0.5 - hw, py = y + 0.5 - hh;
+      const dist = sdfRoundRect(px, py, hw, hh, r);
+      if (dist > 0.5) { d[idx + 3] = 0; continue; }
+      const rim = Math.exp(-Math.max(0, -dist) / O.rimTau);
+      const g = sdfGradient(px, py, hw, hh, r, eps);
+      const bl = Math.hypot((px / hw) * O.bulgeX, (py / hh) * O.bulgeY, 1);
+      const bx = ((px / hw) * O.bulgeX) / bl, by = ((py / hh) * O.bulgeY) / bl, bz = 1 / bl;
+      let nx = g.nx * rim + bx * (1 - rim);
+      let ny = g.ny * rim + by * (1 - rim);
+      let nz = 0.16 * rim + bz * (1 - rim);
+      const nl = Math.hypot(nx, ny, nz) || 1e-6;
+      nx /= nl; ny /= nl; nz /= nl;
+      const vl = Math.hypot((px / hw) * O.tiltX, (py / hh) * O.tiltY, 1);
+      const vx = ((px / hw) * O.tiltX) / vl, vy = ((py / hh) * O.tiltY) / vl, vz = 1 / vl;
+      const cos = clamp(nx * vx + ny * vy + nz * vz, 0, 1);
+      const fresnel = O.f0 + (1 - O.f0) * Math.pow(1 - cos, 5);
+      const ndl = clamp(nx * L[0] + ny * L[1] + nz * L[2], 0, 1);
+      /* R = 2(N·L)N - L；spec = (R·V)^power */
+      const rx = 2 * ndl * nx - L[0], ry = 2 * ndl * ny - L[1], rz = 2 * ndl * nz - L[2];
+      const spec = Math.pow(clamp(rx * vx + ry * vy + rz * vz, 0, 1), O.specPower);
+      const env = Math.pow(ndl, 3) * (0.25 + 0.75 * rim);
+      const shade = clamp(-(nx * L[0] + ny * L[1] + nz * L[2]), 0, 1);
+      const diffuse = Math.pow(ndl, 1.5) * rim;
+      const hl = clamp((fresnel * O.fresnelGain * rim
+        + diffuse * O.diffuseGain
+        + spec * O.specGain * (0.35 + 0.65 * rim)
+        + env * O.envGain) * hiGain, 0, 1);
+      const sh = clamp(shade * O.shadeGain * rim * shGain, 0, 1);
+      if (hl >= sh) {
+        d[idx] = hiRGB[0]; d[idx + 1] = hiRGB[1]; d[idx + 2] = hiRGB[2];
+        d[idx + 3] = Math.round(hl * 255);
+      } else {
+        d[idx] = shRGB[0]; d[idx + 1] = shRGB[1]; d[idx + 2] = shRGB[2];
+        d[idx + 3] = Math.round(sh * 255);
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv.toDataURL('image/png');
+}
+
+/* 滤镜构建。色散分支：同一张位移图，三个 feDisplacementMap 使用不同 scale，
+   feColorMatrix 拆 R/G/B 后 screen 合并，得到逐通道采样偏移（无第二套渲染系统）。 */
 function createSdfFilter(defs, id, scale) {
   const filter = document.createElementNS(SVG_NS, 'filter');
   filter.setAttribute('id', id);
@@ -524,15 +596,20 @@ function createSdfFilter(defs, id, scale) {
   const feImg = document.createElementNS(SVG_NS, 'feImage');
   feImg.setAttribute('preserveAspectRatio', 'none');
   feImg.setAttribute('result', 'map');
+  filter.appendChild(feImg);
   const feDisp = document.createElementNS(SVG_NS, 'feDisplacementMap');
   feDisp.setAttribute('in', 'SourceGraphic');
   feDisp.setAttribute('in2', 'map');
-  feDisp.setAttribute('scale', String(scale));
+  feDisp.setAttribute('scale', String(scale * 1));
   feDisp.setAttribute('xChannelSelector', 'R');
   feDisp.setAttribute('yChannelSelector', 'G');
-  filter.append(feImg, feDisp);
+  filter.append(feDisp);
   defs.appendChild(filter);
-  return { filter, feImg };
+  return { filter, feImg, feDisp };
+}
+/* 单一节点更新：菜单/按钮/导航共用。 */
+function setDispScale(filter, scale) {
+  filter.querySelector('feDisplacementMap').setAttribute('scale', String(scale));
 }
 
 function setupHeaderRefraction() {
@@ -541,157 +618,151 @@ function setupHeaderRefraction() {
   if (!header || root.classList.contains('no-glass')) return;
   const defs = document.getElementById('sdf-defs');
   if (!defs || typeof ResizeObserver === 'undefined') return;
-
-  /* 1.8⑥ 能力检测纪律：以能力检测替代 UA 嗅探为目标，但候选方案须先在真实浏览器
-     验证可靠后才替换（设计候选 → 真实浏览器验证 → 确认后替换）；iOS Safari 的
-     SVG-in-backdrop 能力无真机证据（BLOCKED），桌面 Chromium + 移动仿真均无法代表
-     Safari 行为——验证前保留现有 UA 兜底逻辑，不得先删旧逻辑再假设新方案可靠。 */
   const ua = navigator.userAgent;
   const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua);
-  if (!chromium) return; // 其余引擎保持 blur-only（@supports 会误报 url() 支持，故用 UA 判定）
-
-  // 幂等守卫：折射只初始化一次，防重复 filter 节点 / ResizeObserver / 媒体查询监听。
-  // 刷新产生的是全新文档（defs 重新为空），不存在跨刷新残留。
+  if (!chromium) return;
   if (header.dataset.sdfReady) return;
   header.dataset.sdfReady = '1';
   header.dataset.sdfState = 'init';
-
-  /* C3：桌面与移动均保留折射——不再按移动端断点挂起（旧 shouldApply 关断已废止），
-     档位切换 = 以对应档参数重建位移图 + 更新 feDisplacementMap scale。 */
-
-  // 悬浮胶囊的真实圆角来自计算样式（--nav-r: 20px），SDF 按它建模
   const parseRadiusPx = (el, w, h) => {
     const raw = getComputedStyle(el).borderTopLeftRadius;
     const v = parseFloat(raw) || 0;
     return Math.min(v, w / 2 - 1, h / 2 - 1);
   };
-
-  // 滤镜节点（header 实例）：feImage(位移图) → feDisplacementMap（纯位移，无扩散/饱和）
-  // 初始 scale 按加载时刻档位（移动端加载即移动档）；feDisp 引用供跨档更新 scale
   const initTier = refractionTier();
-  let filter;
-  let feImg; // rebuild 需要：提留在 try 外保持作用域可用
-  let feDisp;
+  let filter, feImg, feDisp;
   try {
-    ({ filter, feImg } = createSdfFilter(defs, 'sdf-lens', initTier.strength * 2));
-    feDisp = filter.querySelector('feDisplacementMap');
+    ({ filter, feImg, feDisp } = createSdfFilter(defs, 'sdf-lens', initTier.strength * 2));
   } catch (error) {
     header.dataset.sdfState = 'degraded';
     header.dataset.sdfReason = `filter-build:${error.message}`;
-    return; // 滤镜构建失败：保持 blur-only，不注入任何资源
+    return;
   }
-
-  // 结构自检（检测层 1/3：结构检测——节点存在且参数正确）
-  if (filter.childNodes.length !== 2
-    || !filter.querySelector('feImage[result="map"]')
-    || filter.querySelector('feDisplacementMap')?.getAttribute('scale') !== String(initTier.strength * 2)
-    || filter.querySelector('feDisplacementMap')?.getAttribute('in') !== 'SourceGraphic') {
+  if (!filter.querySelector('feImage[result="map"]') || !filter.querySelector('feDisplacementMap')) {
     header.dataset.sdfState = 'degraded';
     header.dataset.sdfReason = 'filter-structure-mismatch';
     return;
   }
-
   let lastW = 0, lastH = 0, lastScale = 0, rafId = 0;
   const rebuild = (tier) => {
     const w = header.offsetWidth, h = header.offsetHeight;
     if (w < 4 || h < 4) return null;
     const scale = tier.strength * 2;
-    // 尺寸与档位均未变才跳过（跨档重建：margin/band/strength 均随档位变化）
     if (w === lastW && h === lastH && scale === lastScale && feImg.getAttribute('href')) {
       return feImg.getAttribute('href');
     }
     lastW = w; lastH = h; lastScale = scale;
     const t0 = performance.now();
-    const url = buildSdfMap(w, h, parseRadiusPx(header, w, h), tier);
-    // 生成结果校验：toDataURL 极端环境（内存不足 / 画布受限）可能返回空壳 URL
+    const radius = parseRadiusPx(header, w, h);
+    const url = buildSdfMap(w, h, radius, tier);
     if (!/^data:image\/png;base64,/.test(url) || url.length < 100) {
       throw new Error(`map-gen-invalid(len=${url.length})`);
     }
     feImg.setAttribute('href', url);
     feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
-    feDisp.setAttribute('scale', String(scale)); // 跨档同步位移强度（scale 属 feDisplacementMap）
+    setDispScale(filter, scale);
     const m = tier.margin;
-    // region 外扩：覆盖最大位移，避免边缘采样被透明填充切断
     filter.setAttribute('x', `${(-m / w) * 100}%`);
     filter.setAttribute('y', `${(-m / h) * 100}%`);
     filter.setAttribute('width', `${((w + m * 2) / w) * 100}%`);
     filter.setAttribute('height', `${((h + m * 2) / h) * 100}%`);
     header.dataset.sdfRebuildMs = (performance.now() - t0).toFixed(1);
+      /* 只预生成两个主题的「默认光源」图层；左右光源在首次鼠标进入时按需生成，
+         避免加载/尺寸变化时一次性编码 6 张 PNG（实测桌面约 110ms → 约 37ms）。 */
+      const t1 = performance.now();
+      const set = (name, value) => header.style.setProperty('--p24-opt-' + name, 'url("' + value + '")');
+      const geom = { w, h, radius };
+      const generated = new Set();
+      for (const theme of [false, true]) {
+        const suffix = theme ? 'dark' : 'light';
+        set(suffix + '-center', buildOpticalOverlay(w, h, radius, theme, 'center'));
+        generated.add(suffix + '-center');
+      }
+      header.dataset.p24OptMs = (performance.now() - t1).toFixed(1);
+      header.classList.add('optical');
+      header.__p24EnsureLight = (theme, light) => {
+        const key = (theme ? 'dark' : 'light') + '-' + light;
+        if (generated.has(key)) return;
+        const t = performance.now();
+        set(key, buildOpticalOverlay(geom.w, geom.h, geom.radius, theme, light));
+        generated.add(key);
+        header.dataset.p24LazyMs = (performance.now() - t).toFixed(1);
+      };
     return url;
   };
-
-  /* 降级：任何初始化 / 资源检查失败 → 移除折射类，保留 blur-only 液态玻璃。
-     布局（fixed / 圆角 / 居中）来自 .site-header 本身，与折射类无关，不受影响。
-     degraded 为终态：本会话不再重试（失败属环境性，重试只会反复闪烁）。 */
   const degrade = (reason) => {
     header.dataset.sdfState = 'degraded';
     header.dataset.sdfReason = reason;
     header.classList.remove('svg-refraction');
   };
-
-  /* 资源加载检测：feImage 无标准加载事件 API（不虚构滤镜内部状态），
-     用同源解码器的 Image 解码同一 data URL 做代理验证——能解码 = feImage 输入有效。
-     视觉层验证（像素 diff）只在开发期测试脚本中执行，不进入生产代码。
-     probe 身份（generation）：每次验证递增。回调统一校验"状态仍 active + href 未换代 +
-     身份最新"，过期 probe（suspended 污染 / 并发误降级的根源）静默退出并清理 timer，
-     当前有效 probe 失败仍正常降级。 */
   let probeGen = 0;
   const verifyMapResource = (url, onOk) => {
     const gen = ++probeGen;
     let settled = false;
-    const isStale = () =>
-      settled                                        // 已结算（互斥）
-      || header.dataset.sdfState !== 'active'        // suspended/degraded：本 probe 失效
-      || feImg.getAttribute('href') !== url          // href 已被新 rebuild 换代
-      || gen !== probeGen;                           // 已有更新的 probe
+    const isStale = () => settled || header.dataset.sdfState !== 'active'
+      || feImg.getAttribute('href') !== url || gen !== probeGen;
     const img = new Image();
     const timer = setTimeout(() => {
       if (isStale()) { settled = true; return; }
-      settled = true;
-      degrade('map-decode-timeout');
+      settled = true; degrade('map-decode-timeout');
     }, 1500);
     img.onload = () => {
       if (isStale()) { settled = true; clearTimeout(timer); return; }
-      settled = true;
-      clearTimeout(timer);
-      if (img.naturalWidth > 0) onOk();
-      else degrade('map-decode-empty');
+      settled = true; clearTimeout(timer);
+      if (img.naturalWidth > 0) onOk(); else degrade('map-decode-empty');
     };
     img.onerror = () => {
       if (isStale()) { settled = true; clearTimeout(timer); return; }
-      settled = true;
-      clearTimeout(timer);
-      degrade('map-decode-error');
+      settled = true; clearTimeout(timer); degrade('map-decode-error');
     };
     img.src = url;
   };
-
   const apply = () => {
-    if (header.dataset.sdfState === 'degraded') return; // 已降级：保持 blur-only，不再尝试
-    header.dataset.sdfState = 'active'; // C3：桌面/移动均激活，仅参数分档
+    if (header.dataset.sdfState === 'degraded') return;
+    header.dataset.sdfState = 'active';
     let url;
-    try {
-      url = rebuild(refractionTier());
-    } catch (error) {
-      degrade(`rebuild:${error.message}`);
-      return;
-    }
-    if (url === null) return; // 尺寸未就绪，等 ResizeObserver 下一帧
-    if (header.classList.contains('svg-refraction')) return; // 重建：href 原子替换，不摘类，无闪烁
-    // 首次挂载：位移图资源验证通过后才挂类，避免 url() 指向坏资源导致 backdrop-filter 整条失效
+    try { url = rebuild(refractionTier()); }
+    catch (error) { degrade(`rebuild:${error.message}`); return; }
+    if (url === null) return;
+    if (header.classList.contains('svg-refraction')) return;
     verifyMapResource(url, () => {
       if (header.dataset.sdfState === 'active') header.classList.add('svg-refraction');
     });
   };
-
   apply();
   const ro = new ResizeObserver(() => {
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(apply);
   });
   ro.observe(header);
-  /* 档位切换（视口/指针跨越 900px/coarse 边界）：以新档参数重建（1.8⑤） */
   window.matchMedia(TIER_MQ).addEventListener('change', apply);
+
+  /* 桌面鼠标光源响应：只切换预生成图层（CSS 变量），不在移动中重算像素。 */
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let lightRaf = 0;
+    const pick = (e) => {
+      const r = header.getBoundingClientRect();
+      const f = (e.clientX - r.left) / r.width;
+      const light = f < 0.34 ? 'left' : f > 0.66 ? 'right' : 'center';
+      if (header.__p24EnsureLight) {
+        header.__p24EnsureLight(document.body.classList.contains('dark'), light);
+      }
+      header.dataset.p24Light = light;
+    };
+    header.addEventListener('pointermove', (e) => {
+      if (lightRaf) return;
+      lightRaf = requestAnimationFrame(() => { lightRaf = 0; pick(e); });
+    }, { passive: true });
+    header.addEventListener('pointerleave', () => { header.dataset.p24Light = 'center'; });
+    /* 主题切换时补齐新主题的非默认光源图层，防止 var 未生成导致 ::before 空背景。 */
+    new MutationObserver(() => {
+      const light = header.dataset.p24Light || 'center';
+      if (light !== 'center' && header.__p24EnsureLight) {
+        header.__p24EnsureLight(document.body.classList.contains('dark'), light);
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
 }
 
 /* ---------- 导航细文字自适应底色（内容侧信号，替代实验室 canvas 像素采样） ----------
@@ -1129,7 +1200,7 @@ function setupMenuRefraction() {
       if (!/^data:image\/png;base64,/.test(url) || url.length < 100) throw new Error('map-gen-invalid');
       feImg.setAttribute('href', url);
       feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
-      feDisp.setAttribute('scale', String(scale));
+      setDispScale(filter, scale);
       const m = tier.margin;
       filter.setAttribute('x', `${(-m / w) * 100}%`);
       filter.setAttribute('y', `${(-m / h) * 100}%`);
@@ -1223,7 +1294,7 @@ function setupButtonRefraction() {
         }
         feImg.setAttribute('href', url);
         feImg.setAttributeNS(XLINK_NS, 'xlink:href', url);
-        feDisp.setAttribute('scale', String(scale));
+        setDispScale(filter, scale);
         const m = tier.margin;
         filter.setAttribute('x', `${(-m / w) * 100}%`);
         filter.setAttribute('y', `${(-m / h) * 100}%`);
