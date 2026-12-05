@@ -50,7 +50,9 @@ function scrollToY(target) {
     window.scrollTo(0, end);
     return;
   }
-  const duration = Math.min(900, Math.max(360, 260 + Math.abs(distance) * 0.42));
+  // Phase 8A：按真实距离计算时长——clamp(420 + distance * 0.22, 450, 1200)。
+  // 短距离不拖沓、长距离不瞬移；缓动仍为 easeInOutCubic，单一 RAF 控制器不变。
+  const duration = Math.min(1200, Math.max(450, 420 + Math.abs(distance) * 0.22));
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   let begin = 0;
   const step = (now) => {
