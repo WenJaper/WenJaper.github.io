@@ -16,6 +16,11 @@ const API_USER = `https://api.github.com/users/${GITHUB_USER}`;
 const API_REPOS = `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated&type=owner`;
 const MAX_PROJECTS = 6;
 const THEME_STORAGE_KEY = 'wenjaper-theme';
+const THEME_PREFS = ['light', 'dark', 'system'];
+const THEME_NEXT = { light: 'dark', dark: 'system', system: 'light' };
+const THEME_LABEL = { light: '浅色', dark: '深色', system: '系统' };
+const THEME_META_COLOR = { light: '#faf9f6', dark: '#10131a' };
+const normalizeTheme = (value) => (THEME_PREFS.indexOf(value) !== -1 ? value : 'system');
 
 /* ---------- 全站动效：渐进增强开关 ----------
    CSS 默认所有内容可见；只有本脚本成功运行到这里才开启隐藏态与 JS 缓动。
@@ -341,50 +346,71 @@ function setupGlassSupport() {
   if (!supportsBlur) root.classList.add('no-glass');
 }
 
-/* ---------- 深浅主题：保留原有功能，不新增玻璃组件 ---------- */
+/* ---------- 深浅主题：三态协调器（保留 body.dark 兼容层） ---------- */
 function setupThemeToggle() {
+  const root = document.documentElement;
+  if (root.dataset.themeReady === '1') return;
+  root.dataset.themeReady = '1';
+
   const toggle = $('#theme-toggle');
-  if (!toggle) return;
-
   const media = window.matchMedia('(prefers-color-scheme: dark)');
-  let savedTheme = null;
-  try {
-    savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-  } catch (error) {
-    // 隐私模式或受限环境不允许存储时，仍可正常切换主题。
-  }
 
-  const hasSavedTheme = savedTheme === 'dark' || savedTheme === 'light';
-  const initialTheme = hasSavedTheme ? savedTheme : (media.matches ? 'dark' : 'light');
-
-  const applyTheme = (theme, persist = false) => {
-    const dark = theme === 'dark';
-    document.body.classList.toggle('dark', dark);
-    toggle.setAttribute('aria-pressed', String(dark));
-    toggle.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
+  const applyTheme = (prefInput, persist = false) => {
+    const pref = normalizeTheme(prefInput);
+    const effective = pref === 'system' ? (media.matches ? 'dark' : 'light') : pref;
+    root.dataset.theme = pref;
+    root.dataset.effectiveTheme = effective;
+    document.body.classList.toggle('dark', effective === 'dark');
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content', dark ? '#0b0d12' : '#faf9f6');
+    if (themeColor) themeColor.setAttribute('content', THEME_META_COLOR[effective]);
+
+    if (toggle) {
+      const next = THEME_NEXT[pref];
+      const label = `当前${THEME_LABEL[pref]}主题，点击切换到${THEME_LABEL[next]}主题`;
+      toggle.setAttribute('aria-label', label);
+      toggle.setAttribute('title', label);
+      // aria-pressed 只表达“当前是否有效深色”，三态状态以 data-theme 为准。
+      toggle.setAttribute('aria-pressed', String(effective === 'dark'));
+    }
 
     if (persist) {
       try {
-        localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
+        localStorage.setItem(THEME_STORAGE_KEY, pref);
       } catch (error) {
         // 存储不可用不影响本次主题切换。
       }
     }
+
+    const detail = { preference: pref, effectiveTheme: effective };
+    if (typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('themechange', { detail }));
+    } else {
+      window.dispatchEvent(new Event('themechange'));
+    }
+    return effective;
   };
 
-  applyTheme(initialTheme);
-  toggle.addEventListener('click', () => {
-    applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark', true);
-  });
-
-  if (!hasSavedTheme) {
-    const onSystemThemeChange = (event) => applyTheme(event.matches ? 'dark' : 'light');
-    if (typeof media.addEventListener === 'function') media.addEventListener('change', onSystemThemeChange);
-    else if (typeof media.addListener === 'function') media.addListener(onSystemThemeChange);
+  let earlyPref = root.dataset.theme;
+  if (!THEME_PREFS.includes(earlyPref)) {
+    let stored = null;
+    try { stored = localStorage.getItem(THEME_STORAGE_KEY); } catch (error) { /* 受限环境按 system 处理 */ }
+    earlyPref = stored;
   }
+  applyTheme(earlyPref, false);
+
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      applyTheme(THEME_NEXT[normalizeTheme(root.dataset.theme)], true);
+    });
+  }
+
+  const onSystemThemeChange = () => {
+    if (normalizeTheme(root.dataset.theme) !== 'system') return;
+    applyTheme('system', false);
+  };
+  if (typeof media.addEventListener === 'function') media.addEventListener('change', onSystemThemeChange);
+  else if (typeof media.addListener === 'function') media.addListener(onSystemThemeChange);
 }
 
 /* ---------- Phase 2.4 形状驱动光学：SDF 距离场 / 梯度法线 / Fresnel ----------
@@ -832,6 +858,7 @@ function setupNavTextAdapt() {
   window.addEventListener('resize', schedule);
   const themeBtn = document.getElementById('theme-toggle');
   if (themeBtn) themeBtn.addEventListener('click', () => setTimeout(schedule, 0));
+  window.addEventListener('themechange', () => setTimeout(schedule, 0));
   schedule();
 }
 

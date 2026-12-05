@@ -4,6 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#faf9f6" />
+  <script>
+    (function () {
+      var key = 'wenjaper-theme';
+      var value = null;
+      try { value = localStorage.getItem(key); } catch (e) {}
+      var pref = value === 'light' || value === 'dark' || value === 'system' ? value : 'system';
+      var eff = pref === 'system'
+        ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : pref;
+      var root = document.documentElement;
+      root.dataset.theme = pref;
+      root.dataset.effectiveTheme = eff;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', eff === 'dark' ? '#10131a' : '#faf9f6');
+    })();
+  </script>
   <title>Toolbox · WenJaper</title>
   <meta name="description" content="WenJaper Toolbox — a curated digital drawer." />
   <meta property="og:title" content="Toolbox · WenJaper" />
@@ -28,6 +44,14 @@
   </noscript>
 </head>
 <body>
+  <script>
+    (function () {
+      var eff = document.documentElement.dataset.effectiveTheme === 'dark' ? 'dark' : 'light';
+      document.body.classList.toggle('dark', eff === 'dark');
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', eff === 'dark' ? '#10131a' : '#faf9f6');
+    })();
+  </script>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs id="sdf-defs"></defs>
   </svg>
