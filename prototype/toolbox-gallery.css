@@ -196,6 +196,26 @@ body.dark .gallery-mark { color: #0b0d12; }
 }
 .gallery-note-inner p { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 
+/* 正式 Toolbox 复用同一套画廊材质：仅调整容器节奏，不改卡片几何与运动 */
+.tb-drawer .gallery-section { padding: 10px 0 12px; border-top: 1px solid var(--line); }
+.gallery-category {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--muted); font-size: var(--fs-meta); font-weight: 500;
+  letter-spacing: 0; text-transform: none;
+}
+.gallery-brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gallery-fav {
+  flex: none; margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px 4px; border: 0; background: transparent; color: var(--muted);
+  font-size: 0.95rem; cursor: pointer;
+}
+.gallery-fav:hover { color: var(--primary); }
+.gallery-fav[aria-pressed="true"] { color: var(--warn); }
+body.dark .gallery-fav[aria-pressed="true"] { color: #fbbf24; }
+.gallery-fav:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.gallery-empty { color: var(--muted); font-size: var(--fs-small); }
+.gallery-stage.is-empty::before { display: none; }
+
 @media (max-width: 700px) {
   .gallery-section { padding: 12px 0 56px; }
   .gallery-stage { height: 300px; perspective: 820px; }

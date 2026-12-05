@@ -19,9 +19,13 @@
     (function () {
       var q = location.protocol === 'file:' ? '?v=' + Date.now() : '';
       document.write('<link rel="stylesheet" href="../style.css' + q + '" />');
+      document.write('<link rel="stylesheet" href="../prototype/toolbox-gallery.css' + q + '" />');
     })();
   </script>
-  <noscript><link rel="stylesheet" href="../style.css" /></noscript>
+  <noscript>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../prototype/toolbox-gallery.css" />
+  </noscript>
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -79,6 +83,18 @@
           <div class="tb-chips" id="tb-categories" role="group" aria-label="分类筛选"></div>
           <div class="tb-chips tb-chips-tags" id="tb-tags" role="group" aria-label="标签筛选"></div>
 
+          <!-- 横向椭圆卡片轨道：与下方列表共用 data.js，由 app.js 同步筛选与收藏 -->
+          <section class="gallery-section" id="tb-gallery" aria-label="资源卡片画廊">
+            <div class="gallery-stage" id="gallery-stage" data-gallery-manual="true" tabindex="0" role="listbox"
+              aria-label="Toolbox 资源卡片画廊，使用左右方向键切换">
+              <div class="gallery-track" id="gallery-track"></div>
+            </div>
+            <div class="gallery-footer">
+              <p class="gallery-hint">拖动 / 轻扫浏览 · 点击侧边卡片聚焦 · <kbd>←</kbd> <kbd>→</kbd> 切换</p>
+              <p class="gallery-count" id="gallery-count" aria-live="polite">01 / 03</p>
+            </div>
+          </section>
+
           <div class="tb-results-line"><span id="tb-count" aria-live="polite">3 项</span></div>
           <div class="tb-list" id="tb-list"></div>
           <div class="tb-empty" id="tb-empty" hidden>
@@ -125,6 +141,7 @@
       var q = location.protocol === 'file:' ? '?v=' + Date.now() : '';
       document.write('<script src="../main.js' + q + '" defer><\/script>');
       document.write('<script src="data.js' + q + '" defer><\/script>');
+      document.write('<script src="../prototype/toolbox-gallery.js' + q + '" defer><\/script>');
       document.write('<script src="app.js' + q + '" defer><\/script>');
     })();
   </script>

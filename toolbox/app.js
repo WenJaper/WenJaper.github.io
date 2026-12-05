@@ -38,12 +38,32 @@
     reset: root.querySelector('#tb-reset'),
   };
 
+  // 卡片轨道与列表共用同一份筛选结果与收藏集合；只创建一个实例，事件委托在 stage 上。
+  var gallery = window.ToolboxGallery && window.ToolboxGallery.create({
+    stage: root.querySelector('#gallery-stage'),
+    track: root.querySelector('#gallery-track'),
+    count: root.querySelector('#gallery-count'),
+    items: resources,
+    favorites: favorites,
+    showCategory: true,
+    onFavorite: function (id) { toggleFavorite(id); },
+  });
+
   function saveFavorites() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(favorites)));
     } catch (error) {
       /* 存储不可用时本次会话仍可收藏 */
     }
+  }
+
+  function toggleFavorite(id) {
+    if (!id) return;
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    saveFavorites();
+    // 收藏模式下集合变化会改变筛选结果，必须重建；其余情况只同步卡片星标，保持当前焦点。
+    render(state.mode !== 'favorites');
   }
 
   function buildChips() {
@@ -110,11 +130,15 @@
     sync('[data-tb-tag]', 'data-tb-tag', state.tag);
   }
 
-  function render() {
+  function render(preserveGalleryFocus) {
     var items = filtered();
     els.count.textContent = items.length + ' 项';
     els.list.innerHTML = items.map(itemHtml).join('');
     els.empty.hidden = items.length !== 0;
+    if (gallery) {
+      if (preserveGalleryFocus) gallery.setFavorites(favorites);
+      else gallery.setItems(items, favorites);
+    }
     syncButtons();
   }
 
@@ -137,11 +161,7 @@
     if (!target || !root.contains(target)) return;
 
     if (target.hasAttribute('data-tb-fav')) {
-      var id = target.getAttribute('data-tb-fav');
-      if (favorites.has(id)) favorites.delete(id);
-      else favorites.add(id);
-      saveFavorites();
-      render();
+      toggleFavorite(target.getAttribute('data-tb-fav'));
       return;
     }
     if (target.hasAttribute('data-tb-mode')) {
